@@ -55,7 +55,7 @@ def _get_global_settings() -> Settings:
         return Settings.objects.first()
     except Settings.DoesNotExist:
         settings_ = Settings(
-            company_name="PP Logistics",
+            company_name="PravahOS Logistics",
             handling_fee_ratio=0.002,  # 0.2%
             customer_score_ratio=1,  # 1 point per 1 unit of freight
         )
