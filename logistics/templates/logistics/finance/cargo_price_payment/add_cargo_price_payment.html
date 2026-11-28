@@ -1,0 +1,12 @@
+{% extends "logistics/finance/cargo_price_payment/_layout_edit_cargo_price_payment.html" %}
+{% block title %}New COD Payment{% endblock %}
+{% block header_title %}New COD Payment{% endblock %}
+{% block form_action %}{% url 'logistics:add_cargo_price_payment' %}{% endblock %}
+              {% block action_bar %}
+                <button class="btn btn-outline-primary btn-sm" id="button_wb_remove">
+                    <i class="ri-c ri-delete-bin-line"><span>Remove</span></i>
+                </button>
+              {% endblock %}
+              {% block action_buttons %}
+                <button class="btn btn-primary" id="button_cargo_price_payment_submit">Submit</button>
+              {% endblock %}

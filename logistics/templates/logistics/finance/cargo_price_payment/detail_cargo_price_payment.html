@@ -1,0 +1,16 @@
+{% extends "logistics/finance/cargo_price_payment/_layout_edit_cargo_price_payment.html" %}
+{% block title %}COD Payment Details{% endblock %}
+{% block header_title %}COD Payment Details{% endblock %}
+{% block head_append_js %}{% endblock %}
+{% block form_action %}{% endblock %}
+              {% block action_bar %}
+                <blockquote>
+                    <h1>Payable Amount</h1>
+                    <p>
+                        Total COD Amount: <code>{{ cpp_dic.total_cargo_price }}</code>;
+                        Total Deducted Freight: <code>{{ cpp_dic.total_deduction_fee }}</code>;
+                        Total Handling Fee: <code>{{ cpp_dic.total_cargo_handling_fee }}</code>;
+                        Net Payable: <code>{{ cpp_dic.final_fee }}</code>.
+                    </p>
+                </blockquote>
+              {% endblock %}

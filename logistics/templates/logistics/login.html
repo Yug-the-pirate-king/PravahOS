@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+{% load static %}
+{% load logistics_extras %}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="">
+  <meta name="theme-color" content="#001542">
+
+  <title>Login | {% get_company_name %}</title>
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="{% static 'AdminLTE-3.0.5/plugins/fontawesome-free/css/all.min.css' %}">
+  <!-- Theme style -->
+  <link rel="stylesheet" href="{% static 'AdminLTE-3.0.5/dist/css/adminlte.min.css' %}">
+  <!-- Google Font: Source Sans Pro -->
+  <link href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700" rel="stylesheet">
+
+  <!-- Custom -->
+  <link rel="stylesheet" type="text/css" href="{% static 'css/mdtoast.css' %}">
+  <script src="{% static 'js/mdtoast.min.js' %}"></script>
+
+  <style>
+    .background-img {
+      background: linear-gradient(135deg, #001542 0%, #023b5b 55%, #0e4180 100%);
+      background-size: cover;
+    }
+    .login-box-blur {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 8px 32px 0 rgba(0, 21, 66, 0.45);
+      backdrop-filter: blur(8.5px);
+      -webkit-backdrop-filter: blur(8.5px);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .input-blur {
+      background-color: rgba(255, 255, 255, 0.85);
+      color: #302E2B;
+      border: none;
+    }
+    .btn-primary {
+      background-color: #116dff;
+      border-color: #116dff;
+    }
+    .btn-primary:hover {
+      background-color: #1d67cd;
+      border-color: #004fff;
+    }
+    .input-group input::-webkit-input-placeholder {
+      color: #555555;
+    }
+    .input-group input:-moz-placeholder {
+      color: #555555;
+    }
+    .input-group input:-ms-input-placeholder {
+      color: #555555;
+    }
+  </style>
+</head>
+<body class="hold-transition login-page background-img">
+  <div class="login-box login-box-blur">
+    <div class="login-logo text-white">{% get_company_name %} TMS</div>
+    <p class="login-box-msg text-white">Please sign in</p>
+    <form class="mb-2" action="{% url 'logistics:login' %}" method="post">
+      {% csrf_token %}
+      <div class="input-group mb-3">
+        <input type="text" class="form-control input-blur" name="username" placeholder="Username">
+        <div class="input-group-append">
+          <div class="input-group-text">
+            <span class="fas fa-user"></span>
+          </div>
+        </div>
+      </div>
+      <div class="input-group mb-3">
+        <input type="password" class="form-control input-blur" name="password" placeholder="Password">
+        <div class="input-group-append">
+          <div class="input-group-text">
+            <span class="fas fa-lock"></span>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col"></div>
+        <div class="col-4">
+          <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+        </div>
+      </div>
+    </form>
+  {% if messages %}
+    <script>
+      {% for message in messages %}
+        mdtoast("{{ message }}", {type: mdtoast.ERROR});
+      {% endfor %}
+    </script>
+  {% endif %}
+  </div>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{% extends "logistics/waybill/_layout_search_waybill.html" %}
+{% load logistics_extras %}
+{% block title %}Dispatch Report{% endblock %}
+{% block header_title %}Dispatch Report{% endblock %}
+              {% block search_form_action %}{% url 'logistics:report_table_src_waybill' %}{% endblock %}
+              {% block action_bar %}
+                <button class="btn btn-outline-primary btn-sm" id="button_wb_export">
+                    <i class="ri-c ri-file-download-line"><span>Export</span></i>
+                </button>
+                {% js_export_table_to_excel "wb_search_result" "#button_wb_export" %}
+              {% endblock %}
+              {% block waybill_table %}
+                {% show_waybill_table waybill_list "wb_search_result" False %}
+              {% endblock %}

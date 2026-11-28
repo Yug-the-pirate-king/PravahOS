@@ -1,0 +1,67 @@
+{% extends "logistics/_layout.html" %}
+{% load logistics_extras %}
+{% block title %}Confirm Pickup{% endblock %}
+{% block header_title %}Confirm Pickup{% endblock %}
+{% block head_append_js %}
+    <script src="{% url 'logistics:confirm_sign_for_js' %}"></script>
+{% endblock %}
+          {% block content %}
+            <form id="form-add_sign_for_waybill" class="form col-12 mb-2">
+                <fieldset>
+                    <legend class="row">Waybill Info</legend>
+                    <div class="row">
+                        <div class="input-group col-md-3">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text text-sm">Add Waybill</span>
+                            </div>
+                            <input type="text" class="form-control" name="add_waybill_id" aria-label="Default" data-allow_enter_submit>
+                        </div>
+                    </div>
+                </fieldset>
+            </form>
+            <div class="accordion col-12">
+              {% for waybill in waybill_list %}
+                {% show_sign_for_waybill_info waybill %}
+              {% endfor %}
+            </div>
+            <form id="form-confirm_sign_for" class="form col-12 mb-2">
+                <fieldset>
+                    <legend class="row">Sign-For Info</legend>
+                    <div class="row">
+                        <div class="col-6 col-md">
+                            <label for="total_num">Total Waybills</label>
+                            <input class="form-control" type="text" id="total_num" readonly/>
+                        </div>
+                        <div class="col-6 col-md">
+                            <label for="total_fee">Total Collect Freight</label>
+                            <input class="form-control" type="text" id="total_fee" readonly/>
+                        </div>
+                        <div class="col-6 col-md">
+                            <label for="total_cargo_price">Total COD Amount</label>
+                            <input class="form-control" type="text" id="total_cargo_price" readonly/>
+                        </div>
+                        <div class="col-6 col-md">
+                            <label for="final_fee">Total Receivable</label>
+                            <input class="form-control" type="text" id="final_fee" readonly/>
+                        </div>
+                    </div>
+                </fieldset>
+                <fieldset>
+                    <div class="row">
+                        <div class="col-md-3">
+                            <label class="label-required" for="sign_for_name">Signed By</label>
+                            <input class="form-control" type="text" id="sign_for_name" name="sign_for_name" required/>
+                        </div>
+                        <div class="col-md">
+                            <label class="label-required" for="sign_for_credential_num">ID Number</label>
+                            <input class="form-control" type="text" id="sign_for_credential_num" name="sign_for_credential_num" required/>
+                        </div>
+                        <div class="col-md-3"></div>
+                    </div>
+                </fieldset>
+            </form>
+            <div class="col-12">
+                <button class="btn btn-primary" id="button_sign_for_submit">Confirm Sign-For</button>
+                <button class="btn btn-primary" id="button_sign_for_submit_and_print">Sign For & Print Receipt</button>
+            </div>
+          {% endblock %}

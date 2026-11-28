@@ -1,0 +1,61 @@
+<div class="card bg-light shadow" data-waybill_id="{{ waybill.id }}">
+    <div class="card-header">
+        <div class="row">
+            <div class="col-12 col-md">
+                <i class="fas fa-angle-right mr-2"></i>Waybill ID: <span>{{ waybill.get_full_id }}</span>
+            </div>
+            <div class="col-12 col-md">
+                Collect Freight: <span data-fee>{% if waybill.fee_type == WB_FEE_TYPES.SignFor %}{{ waybill.fee }}{% else %}0{% endif %}</span>
+            </div>
+            <div class="col-12 col-md">
+                COD Amount: <span data-cargo_price>{{ waybill.cargo_price }}</span>
+            </div>
+            <div class="col-12 col-md">
+                Total Due: <span data-final_fee>
+              {% if waybill.fee_type == WB_FEE_TYPES.SignFor %}
+                {{ waybill.fee | add:waybill.cargo_price }}
+              {% else %}
+                {{ waybill.cargo_price }}
+              {% endif %}
+                </span>
+            </div>
+            <div class="d-flex justify-content-end">
+                <a class="waybill-info-remove" href="javascript:"><span>Remove</span></a>
+            </div>
+        </div>
+    </div>
+    <div class="card-body" style="display: none;">
+        <div class="row">
+            <div class="col-md-3">
+                Shipper: <code>{{ waybill.src_customer_name }}</code>
+            </div>
+            <div class="col-md-3">
+                Shipper Phone: <code>{{ waybill.src_customer_phone }}</code>
+            </div>
+            <div class="col-md-3">
+                Consignee: <code>{{ waybill.dst_customer_name }}</code>
+            </div>
+            <div class="col-md-3">
+                Consignee Phone: <code>{{ waybill.dst_customer_phone }}</code>
+            </div>
+            <div class="col-md-3">
+                Origin Dept: <code>{{ waybill.src_department.name }}</code>
+            </div>
+            <div class="col-md-3">
+                Cargo Name: <code>{{ waybill.cargo_name }}</code>
+            </div>
+            <div class="col-md-3">
+                Pieces: <code>{{ waybill.cargo_num }}</code>
+            </div>
+            <div class="col-md-3">
+                Payment Method: <code>{{ waybill.get_fee_type_display }}</code>
+            </div>
+            <div class="col-md-6">
+                Customer Remark: <code>{{ waybill.customer_remark | default:"None" }}</code>
+            </div>
+            <div class="col-md-6">
+                Company Remark: <code>{{ waybill.company_remark | default:"None" }}</code>
+            </div>
+        </div>
+    </div>
+</div>

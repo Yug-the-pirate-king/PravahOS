@@ -1,0 +1,18 @@
+{% extends "logistics/_layout.html" %}
+{% load logistics_extras %}
+{% block title %}New Department Payment{% endblock %}
+{% block header_title %}New Department Payment{% endblock %}
+          {% block content %}
+            <form action="{% url 'logistics:add_department_payment' %}" class="form col-12" method="post">
+                <fieldset>
+                    {% csrf_token %}
+                    <div class="row">
+                        {% show_form_input_field_with_append_select form.src_department form.src_department_group "" "col-md-6" %}
+                        {% show_form_input_field form.dst_department "" "col-6 col-md-3" %}
+                        {% show_form_input_field form.payment_date "" "col-6 col-md-3" %}
+                        {% show_form_input_field form.dst_remark "" "col-12 mb-2" %}
+                    </div>
+                    <button type="submit" class="btn btn-primary">Submit</button>
+                </fieldset>
+            </form>
+          {% endblock %}

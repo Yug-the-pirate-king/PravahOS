@@ -1,0 +1,243 @@
+:root {
+  /* white */
+  --white-100: #ffffff;
+  /* midnightblue */
+  --midnightblue-100: #023b5b;
+  /* black */
+  --black-100: #000;
+  /* dodgerblue */
+  --dodgerblue-100: rgb(27,131,237);
+  --dodgerblue-200: #0091e1;
+  --dodgerblue-300: #2894d2;
+  /* royalblue */
+  --royalblue-100: #116dff;
+  --royalblue-200: #1d67cd;
+  --royalblue-300: #004fff;
+  /* steelblue */
+  --steelblue-100: #0585bd;
+  --steelblue-200: #416c84;
+  /* gray */
+  --gray-100: rgba(128,128,128,0.4);
+  --gray-200: #8f8f8f;
+  /* gainsboro */
+  --gainsboro-100: #e2e2e2;
+  /* dimgray */
+  --dimgray-100: #5f6360;
+  /* lightgray */
+  --lightgray-100: #ccc;
+  /* darkslateblue */
+  --darkslateblue-100: #0e4180;
+  /* Brand Colors */
+  --midnightblue: #1C394D;
+  --deepskyblue: #4BB8E8;
+  --darkslateblue: #0E4180;
+  --dodgerblue: #0091E1;
+  --white: #FFFFFF;
+  /* Homepage Colors */
+  --midnightblue: #023063;
+  --white: #FFFFFF;
+  --steelblue: #3E85BC;
+  --black: #302E2B;
+  --midnightblue: #001542;
+  --darkslategray: #2E5F4F;
+}
+
+/* PravahOS Theme Overrides */
+body {
+  color: var(--black);
+  background-color: var(--white-100);
+}
+a {
+  color: var(--dodgerblue-200);
+}
+a:hover {
+  color: var(--royalblue-200);
+}
+.main-header.navbar {
+  background-color: var(--white-100);
+  border-bottom: 1px solid var(--gainsboro-100);
+}
+.main-sidebar {
+  background-color: var(--midnightblue);
+}
+.main-sidebar .brand-link {
+  background-color: var(--midnightblue-100);
+  color: var(--white-100);
+  border-bottom: 1px solid var(--steelblue-200);
+}
+.sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link.active,
+.sidebar-dark-primary .nav-sidebar .nav-treeview > .nav-item > .nav-link.active {
+  background-color: var(--dodgerblue-200);
+  color: var(--white-100);
+}
+.sidebar-dark-primary .nav-sidebar > .nav-item > .nav-link:hover {
+  background-color: rgba(75, 184, 232, 0.16);
+  color: var(--white-100);
+}
+.content-wrapper {
+  background-color: #f6f9fc;
+}
+.card {
+  border-color: var(--gainsboro-100);
+}
+.card-primary.card-outline {
+  border-top: 3px solid var(--dodgerblue-200);
+}
+.card-primary:not(.card-outline) > .card-header {
+  background-color: var(--darkslateblue-100);
+  color: var(--white-100);
+}
+.btn-primary {
+  background-color: var(--royalblue-100);
+  border-color: var(--royalblue-100);
+  color: var(--white-100);
+}
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-primary:active {
+  background-color: var(--royalblue-200);
+  border-color: var(--royalblue-300);
+  color: var(--white-100);
+}
+.btn-outline-primary {
+  color: var(--dodgerblue-200);
+  border-color: var(--dodgerblue-200);
+}
+.btn-outline-primary:hover,
+.btn-outline-primary:focus,
+.btn-outline-primary:active {
+  background-color: var(--dodgerblue-200);
+  border-color: var(--dodgerblue-200);
+  color: var(--white-100);
+}
+.page-item.active .page-link {
+  background-color: var(--royalblue-100);
+  border-color: var(--royalblue-100);
+  color: var(--white-100);
+}
+.page-link {
+  color: var(--steelblue-100);
+}
+.text-muted {
+  color: var(--dimgray-100) !important;
+}
+.small-box.bg-info,
+.info-box-icon.bg-info {
+  background-color: var(--dodgerblue-200) !important;
+  color: var(--white-100) !important;
+}
+.small-box.bg-success,
+.info-box-icon.bg-success {
+  background-color: var(--darkslategray) !important;
+  color: var(--white-100) !important;
+}
+.small-box.bg-warning,
+.info-box-icon.bg-warning {
+  background-color: var(--steelblue) !important;
+  color: var(--white-100) !important;
+}
+.small-box.bg-danger,
+.info-box-icon.bg-danger {
+  background-color: var(--darkslateblue) !important;
+  color: var(--white-100) !important;
+}
+.callout.callout-info {
+  border-left-color: var(--dodgerblue-200);
+}
+.callout.callout-success {
+  border-left-color: var(--darkslategray);
+}
+.main-footer {
+  background-color: var(--white-100);
+  border-top: 1px solid var(--gainsboro-100);
+  color: var(--dimgray-100);
+}
+
+/* Inline code */
+code {
+  color: var(--steelblue-100);
+  padding: 2px 4px;
+  font-size: 90%;
+  background-color: var(--gainsboro-100);
+  border-radius: 4px;
+  font-family: Menlo, Monaco, Consolas, "Courier New", monospace;
+}
+/* Add red asterisk before required form field labels */
+.label-required:before {
+  content: "* ";
+  color: #eb4434;
+}
+/* Limit textarea max height and allow vertical resize only */
+textarea {
+  resize: vertical;
+  min-height: 60px;
+}
+/* Total price in waybill info */
+.total-fee:before {
+  content: "$ ";
+}
+.total-fee {
+  font-size: 16px;
+  color: #eb4434;
+  font-weight: 700;
+}
+/* Prevent table cell text wrapping */
+.table th, .table td {
+  white-space: nowrap;
+}
+/* Adjust vertical padding for form labels */
+form label {
+  margin-top: .25rem;
+  margin-bottom: .25rem;
+}
+/* Adjust legend font size and vertical margins */
+legend {
+  margin-top: .15rem;
+  margin-bottom: .25rem;
+  font-size: 1.25rem;
+}
+/* Child element alignment */
+.child-flex {
+  display: flex;
+}
+.child-flex-xc {
+  justify-content: center;
+}
+.child-flex-xr {
+  justify-content: right;
+}
+.child-flex-yc {
+  align-items: center;
+}
+/* Custom adjustments for RemixIcon */
+.ri-c {
+  line-height: 1;  /* Fixed line height */
+  vertical-align: text-bottom;  /* Align to bottom */
+  font-size: 125%;  /* Slightly larger (5/4) */
+}
+.ri-c span {
+  font-size: 80%;  /* Scale down to match icon size (4/5) */
+  vertical-align: text-top;
+  padding-left: .25rem;
+}
+/* User avatar */
+.nav-user-icon {
+  margin-right: .25rem;
+  width: 2.125rem;
+}
+/* Layout adjustments for user permission tree */
+.tree-pl {
+  padding-left: 2.75rem;
+}
+.tree-icon-pl {
+  padding-right: 1.75rem;
+}
+.permission-padding-fix {
+  padding-left: 1.15rem
+}
+.custom-checkbox-label-fix::before {
+  top: .125rem;
+}
+.custom-checkbox-label-fix::after {
+  top: .125rem;
+}

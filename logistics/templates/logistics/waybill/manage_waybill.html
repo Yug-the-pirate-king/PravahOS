@@ -1,0 +1,31 @@
+{% extends "logistics/waybill/_layout_search_waybill.html" %}
+{% load logistics_extras %}
+{% block title %}Manage Waybills{% endblock %}
+{% block header_title %}Manage Waybills{% endblock %}
+{% block header_subtitle %}Search, edit, drop, or reprint waybills{% endblock %}
+{% block head_append_js %}
+  <script src="{% url 'logistics:manage_waybill_js' %}"></script>
+{% endblock %}
+              {% block search_form_action %}{% url 'logistics:manage_waybill' %}{% endblock %}
+              {% block action_bar %}
+                <form id="form-create_transport_out" action="{% url 'logistics:add_waybills_to_transport_out' %}" method="post" hidden>
+                    {% csrf_token %}
+                    <input type="text" name="wb_add_list">
+                </form>
+              {% if "manage_waybill__edit_delete_print"|is_logged_user_has_perm:request %}
+                <button class="btn btn-outline-primary btn-sm" id="button_wb_edit">
+                    <i class="ri-c ri-file-edit-line"><span>Edit</span></i>
+                </button>
+                <button class="btn btn-outline-primary btn-sm" id="button_wb_drop">
+                    <i class="ri-c ri-delete-bin-line"><span>Drop</span></i>
+                </button>
+                <button class="btn btn-outline-primary btn-sm" id="button_wb_print">
+                    <i class="ri-c ri-printer-line"><span>Reprint</span></i>
+                </button>
+              {% endif %}
+              {% if "manage_transport_out__add_edit_delete_start"|is_logged_user_has_perm:request %}
+                <button class="btn btn-outline-primary btn-sm" id="button_wb_create_transport_out">
+                    <i class="ri-c ri-truck-line"><span>Add & Create Dispatch</span></i>
+                </button>
+              {% endif %}
+              {% endblock %}

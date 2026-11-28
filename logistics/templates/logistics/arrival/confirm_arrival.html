@@ -1,0 +1,46 @@
+{% extends "logistics/transport_out/_layout_edit_transport_out.html" %}
+{% load logistics_extras %}
+{% block title %}Confirm Arrival{% endblock %}
+{% block header_title %}Confirm Arrival{% endblock %}
+              {% block action_bar %}
+                <button class="btn btn-outline-primary btn-sm" id="button_wb_export">Export List</button>
+                {% js_export_table_to_excel "ready_transport_out" "#button_wb_export" 1 "'Arrival_List_' + $(\"form input[name='id_']\").val()" True %}
+              {% endblock %}
+              {% block waybill_table %}
+                {% show_waybill_table waybills_info_list "ready_transport_out" False %}
+              {% endblock %}
+              {% block action_buttons %}
+                <button class="btn btn-primary" id="button_arrival_confirm">Confirm Arrival</button>
+                <script>
+$(document).ready(function() {
+  $("#button_arrival_confirm").click(function() {
+    let transport_out_id_full = $("#form-edit_transport_out [name='id_']").val();
+    let transport_out_id = parseInt(transport_out_id_full.slice(2));
+    if (isNaN(transport_out_id)) {
+      mdtoast_error("Invalid dispatch ID!");
+      return;
+    }
+    confirm_dialog(
+      "Confirm Arrival", "Are you sure you want to confirm arrival?", {
+        okClick: function() {
+          this.hide();
+          $.post(
+            "{% url 'logistics:api_confirm_arrival' %}",
+            {
+              "transport_out_id": transport_out_id,
+            },
+            function(data, status) {
+              if (data.code === 200) {
+                window.location.replace("{% url 'logistics:manage_arrival' %}");
+              } else {
+                mdtoast_error("Operation failed: " + data.data.message);
+              }
+            }
+          );
+        }
+      }
+    );
+  });
+});
+                </script>
+              {% endblock %}
