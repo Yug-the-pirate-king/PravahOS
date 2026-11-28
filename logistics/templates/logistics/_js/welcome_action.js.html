@@ -1,6 +1,7 @@
 // <script>
 $(document).ready(function() {
-  $("#today_waybill").click(function() {
+  $("#today_waybill").click(function(e) {
+    e.preventDefault();
     $.StandardPost(
       "{% url 'logistics:manage_waybill' %}",
       {
@@ -13,7 +14,8 @@ $(document).ready(function() {
       },
     );
   });
-  $("#today_transport_out").click(function() {
+  $("#today_transport_out").click(function(e) {
+    e.preventDefault();
     $.StandardPost(
       "{% url 'logistics:manage_transport_out' %}",
       {
@@ -26,7 +28,8 @@ $(document).ready(function() {
       },
     );
   });
-  $("#today_arrival").click(function() {
+  $("#today_arrival").click(function(e) {
+    e.preventDefault();
   {% if logged_user_type == USER_TYPES.GoodsYard %}
     $.StandardPost(
       "{% url 'logistics:manage_waybill' %}",
@@ -47,7 +50,8 @@ $(document).ready(function() {
     );
   {% endif %}
   });
-  $("#today_sign_for").click(function() {
+  $("#today_sign_for").click(function(e) {
+    e.preventDefault();
     $.StandardPost(
       "{% url 'logistics:manage_sign_for' %}",
       {
@@ -60,10 +64,12 @@ $(document).ready(function() {
       },
     );
   });
-  $("#wait_waybill").click(function() {
-    // TODO
+  $("#wait_waybill").click(function(e) {
+    e.preventDefault();
+    window.location.href = "{% url 'logistics:manage_waybill' %}";
   });
-  $("#wait_transport_out").click(function() {
+  $("#wait_transport_out").click(function(e) {
+    e.preventDefault();
     $.StandardPost(
       "{% url 'logistics:manage_waybill' %}",
       {
@@ -80,7 +86,8 @@ $(document).ready(function() {
       },
     )
   });
-  $("#wait_arrival").click(function() {
+  $("#wait_arrival").click(function(e) {
+    e.preventDefault();
     $.StandardPost(
       "{% url 'logistics:manage_arrival' %}",
       {
@@ -91,7 +98,8 @@ $(document).ready(function() {
       },
     );
   });
-  $("#wait_sign_for").click(function() {
+  $("#wait_sign_for").click(function(e) {
+    e.preventDefault();
     $.StandardPost(
       "{% url 'logistics:manage_sign_for' %}",
       {

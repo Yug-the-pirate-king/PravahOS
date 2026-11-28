@@ -257,11 +257,51 @@ def welcome(request):
         wait_sign_for = wait_sign_for.filter(dst_department__id=request.session["user"]["department_id"])
     dic["wait"]["sign_for"] = wait_sign_for.count()
 
+    # Recent waybills & status breakdown for Shadcn-style overview & analytics tabs
+    scoped_waybills = Waybill.objects.select_related("src_department", "dst_department").exclude(
+        status=Waybill.Statuses.Dropped
+    )
+    if logged_user_type == User.Types.Branch:
+        dept_id = request.session["user"]["department_id"]
+        scoped_waybills = scoped_waybills.filter(Q(src_department__id=dept_id) | Q(dst_department__id=dept_id))
+    elif logged_user_type == User.Types.GoodsYard:
+        scoped_waybills = scoped_waybills.filter(
+            status__in=(
+                Waybill.Statuses.GoodsYardArrived,
+                Waybill.Statuses.GoodsYardLoaded,
+                Waybill.Statuses.GoodsYardDeparted,
+            )
+        )
+    recent_waybills = list(scoped_waybills.order_by("-create_time")[:5])
+
+    status_counts_raw = dict(
+        scoped_waybills.values("status").annotate(total=Count("pk")).values_list("status", "total")
+    )
+    breakdown_defs = [
+        (Waybill.Statuses.Created, "Created", "bg-info"),
+        (Waybill.Statuses.Loaded, "Loaded", "bg-primary"),
+        (Waybill.Statuses.Departed, "In Transit", "bg-warning"),
+        (Waybill.Statuses.Arrived, "Arrived", "bg-teal"),
+        (Waybill.Statuses.SignedFor, "Signed For", "bg-success"),
+    ]
+    max_status_count = max([status_counts_raw.get(s.value, 0) for s, _, _ in breakdown_defs] + [1])
+    status_breakdown = [
+        {
+            "label": label,
+            "count": status_counts_raw.get(status_enum.value, 0),
+            "pct": round((status_counts_raw.get(status_enum.value, 0) / max_status_count) * 100),
+            "bar_class": bar_class,
+        }
+        for status_enum, label, bar_class in breakdown_defs
+    ]
+
     return render(
         request,
         "logistics/welcome.html",
         {
             "data_dic": dic,
+            "recent_waybills": recent_waybills,
+            "status_breakdown": status_breakdown,
             "weekdays": weekdays,
             "waybill_num_last_week": waybill_num_in_past_two_weeks[:7],
             "waybill_num_this_week": waybill_num_in_past_two_weeks[7:],

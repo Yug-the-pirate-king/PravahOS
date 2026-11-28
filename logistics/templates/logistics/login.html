@@ -7,9 +7,21 @@
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="PravahOS — logistics transportation management workspace">
-  <meta name="theme-color" content="#071a33">
+  <meta name="theme-color" content="#ffffff">
 
-  <title>Login | {% get_company_name %}</title>
+  <title>Sign in | {% get_company_name %}</title>
+
+  <script>
+    (function () {
+      var t = localStorage.getItem("pravah-theme") || "light";
+      var isDark = t === "dark" || (t === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      if (isDark) {
+        document.documentElement.classList.add("dark");
+        var meta = document.querySelector("meta[name='theme-color']");
+        if (meta) meta.setAttribute("content", "#020817");
+      }
+    })();
+  </script>
 
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,209 +29,476 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <!-- Icons & Theme -->
-  <link rel="stylesheet" href="{% static 'AdminLTE-3.0.5/plugins/fontawesome-free/css/all.min.css' %}">
-  <link rel="stylesheet" href="{% static 'AdminLTE-3.0.5/dist/css/adminlte.min.css' %}">
+  <link rel="stylesheet" href="{% static 'AdminLTE-3.0.5/plugins/toastr/toastr.min.css' %}">
   <link rel="stylesheet" type="text/css" href="{% static 'css/remixicon/remixicon.css' %}">
-  <link rel="stylesheet" type="text/css" href="{% static 'css/mdtoast.css' %}">
   <link rel="stylesheet" type="text/css" href="{% static 'css/custom.css' %}">
-  <script src="{% static 'js/mdtoast.min.js' %}"></script>
+  <script src="{% static 'AdminLTE-3.0.5/plugins/jquery/jquery.min.js' %}"></script>
+  <script src="{% static 'AdminLTE-3.0.5/plugins/toastr/toastr.min.js' %}"></script>
 
   <style>
-    body.pravah-login-page {
-      min-height: 100vh;
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body.shadcn-auth-page {
       margin: 0;
+      min-height: 100vh;
+      background: var(--background);
+      color: var(--foreground);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .auth-split {
+      display: grid;
+      min-height: 100vh;
+      grid-template-columns: 1fr;
+    }
+
+    @media (min-width: 992px) {
+      .auth-split {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .auth-left {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 2rem 1.5rem;
+      position: relative;
+      background: var(--background);
+    }
+
+    .auth-box {
+      width: 100%;
+      max-width: 380px;
+      margin: 0 auto;
+    }
+
+    .auth-brand {
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 1.5rem;
-      background:
-        radial-gradient(900px 460px at 12% 8%, rgba(37, 99, 235, 0.28), transparent 60%),
-        radial-gradient(700px 420px at 88% 92%, rgba(6, 182, 212, 0.20), transparent 60%),
-        linear-gradient(145deg, #050f22 0%, #071a33 50%, #0b2547 100%);
+      gap: 0.65rem;
+      margin-bottom: 2rem;
     }
-    .login-shell {
-      width: 100%;
-      max-width: 420px;
-    }
-    .login-card {
-      background: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 20px;
-      padding: 2.25rem 2rem 2rem;
-      box-shadow: 0 30px 70px -25px rgba(5, 15, 34, 0.65);
-    }
-    .login-brand {
-      display: flex;
-      align-items: center;
-      gap: 0.85rem;
-      margin-bottom: 1.6rem;
-    }
-    .login-brand .brand-mark {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      font-size: 1.25rem;
-    }
-    .login-brand-text h1 {
-      margin: 0;
-      font-size: 1.2rem;
+
+    .auth-logo-svg {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: var(--primary-foreground);
+      display: grid;
+      place-items: center;
       font-weight: 800;
-      color: var(--ink);
+      font-size: 0.95rem;
+      letter-spacing: -0.04em;
+    }
+
+    .auth-brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--foreground);
       letter-spacing: -0.025em;
     }
-    .login-brand-text p {
-      margin: 0.1rem 0 0;
-      font-size: 0.72rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      color: var(--muted);
-    }
-    .login-heading {
+
+    .auth-heading {
       margin-bottom: 1.35rem;
     }
-    .login-heading h2 {
+
+    .auth-heading h2 {
       margin: 0;
-      font-size: 1.35rem;
-      font-weight: 700;
-      color: var(--ink);
-    }
-    .login-heading p {
-      margin: 0.25rem 0 0;
-      font-size: 0.82rem;
-      color: var(--muted);
-    }
-    .login-field {
-      margin-bottom: 1rem;
-    }
-    .login-field label {
-      display: block;
-      margin-bottom: 0.35rem;
-      font-size: 0.78rem;
+      font-size: 1.25rem;
       font-weight: 600;
-      color: var(--text);
+      letter-spacing: -0.025em;
+      color: var(--foreground);
     }
-    .login-input-wrap {
+
+    .auth-heading p {
+      margin: 0.35rem 0 0;
+      font-size: 0.85rem;
+      color: var(--muted-foreground);
+      line-height: 1.5;
+    }
+
+    .auth-field {
+      margin-bottom: 0.95rem;
+    }
+
+    .auth-field label {
+      display: block;
+      margin-bottom: 0.4rem;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--foreground);
+    }
+
+    .auth-input-wrap {
       position: relative;
       display: flex;
       align-items: center;
     }
-    .login-input-wrap > i {
+
+    .auth-input-wrap .form-control {
+      display: block;
+      width: 100%;
+      height: 38px;
+      padding: 0.45rem 0.75rem;
+      border-radius: 6px;
+      border: 1px solid var(--input);
+      background: transparent;
+      color: var(--foreground);
+      font-size: 0.85rem;
+      box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .auth-input-wrap .form-control::placeholder {
+      color: var(--muted-foreground);
+    }
+
+    .auth-input-wrap .form-control:focus {
+      border-color: var(--ring-color);
+      box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.2);
+      background: transparent;
+    }
+
+    .auth-pw-input {
+      padding-right: 2.3rem !important;
+    }
+
+    .auth-pw-toggle {
       position: absolute;
-      left: 0.85rem;
-      font-size: 1rem;
-      color: var(--muted-2);
-      pointer-events: none;
-    }
-    .login-input-wrap .form-control {
-      height: 44px;
-      padding-left: 2.5rem;
-      padding-right: 2.5rem;
-      border-radius: 10px;
-      border: 1px solid var(--line-strong);
-      background: var(--surface-2);
-      color: var(--ink);
-      font-size: 0.88rem;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
-    }
-    .login-input-wrap .form-control:focus {
-      background: #ffffff;
-      border-color: var(--brand-500);
-      box-shadow: var(--ring);
-    }
-    .login-pw-toggle {
-      position: absolute;
-      right: 0.6rem;
+      right: 0.35rem;
       border: 0;
       background: transparent;
-      color: var(--muted);
-      padding: 0.3rem;
-      cursor: pointer;
+      color: var(--muted-foreground);
+      width: 28px;
+      height: 28px;
+      border-radius: 5px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      border-radius: 6px;
+      cursor: pointer;
     }
-    .login-pw-toggle:hover {
-      color: var(--ink);
-      background: var(--slate-bg);
+
+    .auth-pw-toggle:hover {
+      color: var(--foreground);
+      background: var(--accent);
     }
-    .login-submit-btn {
+
+    .auth-submit-btn {
       width: 100%;
-      height: 44px;
+      height: 38px;
       margin-top: 0.5rem;
       border: 0;
-      border-radius: 10px;
-      background: linear-gradient(135deg, var(--brand-500) 0%, var(--brand-600) 100%);
-      color: #ffffff;
-      font-size: 0.9rem;
-      font-weight: 600;
+      border-radius: 6px;
+      background: var(--primary);
+      color: var(--primary-foreground);
+      font-size: 0.85rem;
+      font-weight: 500;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 0.45rem;
-      box-shadow: 0 10px 22px -10px rgba(37, 99, 235, 0.75);
-      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
     }
-    .login-submit-btn:hover {
-      filter: brightness(1.05);
-      transform: translateY(-1px);
-      box-shadow: 0 14px 26px -10px rgba(37, 99, 235, 0.85);
+
+    .auth-submit-btn:hover {
+      opacity: 0.92;
     }
-    .login-footer-note {
+
+    .auth-terms {
       margin-top: 1.25rem;
       text-align: center;
+      font-size: 0.76rem;
+      color: var(--muted-foreground);
+      line-height: 1.5;
+    }
+
+    /* Right showcase panel inspired by shadcn-admin sign-in-2 */
+    .auth-right {
+      display: none;
+      position: relative;
+      overflow: hidden;
+      background: var(--muted-bg);
+      border-left: 1px solid var(--border);
+    }
+
+    @media (min-width: 992px) {
+      .auth-right {
+        display: block;
+      }
+    }
+
+    .auth-showcase {
+      position: absolute;
+      top: 14%;
+      left: 5rem;
+      width: 105%;
+      height: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px 0 0 0;
+      box-shadow: 0 24px 60px -25px rgba(15, 23, 42, 0.25);
+      padding: 1.75rem;
+      user-select: none;
+    }
+
+    .showcase-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.25rem;
+    }
+
+    .showcase-head strong {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--foreground);
+    }
+
+    .showcase-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--secondary);
+      color: var(--foreground);
+      font-size: 0.72rem;
+      font-weight: 500;
+    }
+
+    .showcase-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.85rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .showcase-kpi {
+      padding: 0.9rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--card);
+    }
+
+    .showcase-kpi span {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted-foreground);
+      font-weight: 500;
+    }
+
+    .showcase-kpi strong {
+      display: block;
+      margin-top: 0.35rem;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--foreground);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .showcase-kpi small {
+      display: block;
+      margin-top: 0.2rem;
+      font-size: 0.68rem;
+      color: var(--muted-foreground);
+    }
+
+    .showcase-panels {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 0.85rem;
+    }
+
+    .showcase-panel {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      background: var(--card);
+    }
+
+    .showcase-panel-title {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--foreground);
+      margin-bottom: 0.9rem;
+    }
+
+    .showcase-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 0.55rem;
+      height: 150px;
+      padding-top: 0.5rem;
+    }
+
+    .showcase-bar {
+      flex: 1;
+      background: var(--primary);
+      border-radius: 4px 4px 0 0;
+      opacity: 0.88;
+    }
+
+    .showcase-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .showcase-list-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       font-size: 0.75rem;
-      color: rgba(255, 255, 255, 0.55);
+    }
+
+    .showcase-list-left {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .showcase-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: var(--secondary);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-size: 0.68rem;
+      font-weight: 600;
+      color: var(--foreground);
     }
   </style>
 </head>
-<body class="pravah-login-page">
-  <div class="login-shell">
-    <div class="login-card">
-      <div class="login-brand">
-        <span class="brand-mark">P</span>
-        <div class="login-brand-text">
+<body class="shadcn-auth-page">
+  <div class="auth-split">
+    <div class="auth-left">
+      <div class="auth-box">
+        <div class="auth-brand">
+          <span class="auth-logo-svg">P</span>
           <h1>{% get_company_name %}</h1>
-          <p>Transportation Management</p>
         </div>
-      </div>
 
-      <div class="login-heading">
-        <h2>Welcome back</h2>
-        <p>Sign in to access your dispatch and operations workspace.</p>
-      </div>
+        <div class="auth-heading">
+          <h2>Sign in</h2>
+          <p>Enter your username and password below to log into your operations workspace.</p>
+        </div>
 
-      <form action="{% url 'logistics:login' %}" method="post">
-        {% csrf_token %}
-        <div class="login-field">
-          <label for="id_username">Username</label>
-          <div class="login-input-wrap">
-            <i class="ri-user-3-line"></i>
-            <input id="id_username" type="text" class="form-control" name="username" placeholder="Enter your username" autocomplete="username" autofocus required>
+        <form action="{% url 'logistics:login' %}" method="post">
+          {% csrf_token %}
+          <div class="auth-field">
+            <label for="id_username">Username</label>
+            <div class="auth-input-wrap">
+              <input id="id_username" type="text" class="form-control" name="username" placeholder="Enter username" autocomplete="username" autofocus required>
+            </div>
           </div>
-        </div>
 
-        <div class="login-field">
-          <label for="id_password">Password</label>
-          <div class="login-input-wrap">
-            <i class="ri-lock-password-line"></i>
-            <input id="id_password" type="password" class="form-control" name="password" placeholder="Enter your password" autocomplete="current-password" required>
-            <button type="button" class="login-pw-toggle" id="toggle_pw_btn" aria-label="Toggle password visibility">
-              <i class="ri-eye-line" id="toggle_pw_icon"></i>
-            </button>
+          <div class="auth-field">
+            <label for="id_password">Password</label>
+            <div class="auth-input-wrap">
+              <input id="id_password" type="password" class="form-control auth-pw-input" name="password" placeholder="********" autocomplete="current-password" required>
+              <button type="button" class="auth-pw-toggle" id="toggle_pw_btn" aria-label="Toggle password visibility">
+                <i class="ri-eye-line" id="toggle_pw_icon"></i>
+              </button>
+            </div>
           </div>
-        </div>
 
-        <button type="submit" class="login-submit-btn">
-          <span>Sign In</span>
-          <i class="ri-arrow-right-line"></i>
-        </button>
-      </form>
+          <button type="submit" class="auth-submit-btn">
+            <i class="ri-login-box-line"></i>
+            <span>Sign in</span>
+          </button>
+        </form>
+
+        <p class="auth-terms">
+          PravahOS Transportation Management Workspace &middot; Local Operations Portal
+        </p>
+      </div>
     </div>
 
-    <div class="login-footer-note">
-      PravahOS &middot; Local Operations Workspace
+    <div class="auth-right" aria-hidden="true">
+      <div class="auth-showcase">
+        <div class="showcase-head">
+          <strong>Dashboard</strong>
+          <span class="showcase-pill"><i class="ri-truck-line"></i> PravahOS Workspace</span>
+        </div>
+        <div class="showcase-kpis">
+          <div class="showcase-kpi">
+            <span>New Waybills</span>
+            <strong>1,284</strong>
+            <small>+18.4% from last week</small>
+          </div>
+          <div class="showcase-kpi">
+            <span>Active Dispatches</span>
+            <strong>342</strong>
+            <small>Across 12 routes</small>
+          </div>
+          <div class="showcase-kpi">
+            <span>Freight Revenue</span>
+            <strong>$45,231</strong>
+            <small>+20.1% from last week</small>
+          </div>
+        </div>
+        <div class="showcase-panels">
+          <div class="showcase-panel">
+            <div class="showcase-panel-title">Overview</div>
+            <div class="showcase-bars">
+              <div class="showcase-bar" style="height: 45%"></div>
+              <div class="showcase-bar" style="height: 70%"></div>
+              <div class="showcase-bar" style="height: 55%"></div>
+              <div class="showcase-bar" style="height: 90%"></div>
+              <div class="showcase-bar" style="height: 62%"></div>
+              <div class="showcase-bar" style="height: 82%"></div>
+              <div class="showcase-bar" style="height: 95%"></div>
+            </div>
+          </div>
+          <div class="showcase-panel">
+            <div class="showcase-panel-title">Recent Dispatches</div>
+            <div class="showcase-list">
+              <div class="showcase-list-row">
+                <div class="showcase-list-left">
+                  <span class="showcase-avatar">OM</span>
+                  <div>
+                    <div style="font-weight: 600;">Mumbai &rarr; Delhi</div>
+                    <div style="font-size: 0.68rem; color: var(--muted-foreground);">Signed For</div>
+                  </div>
+                </div>
+                <strong>+$1,999</strong>
+              </div>
+              <div class="showcase-list-row">
+                <div class="showcase-list-left">
+                  <span class="showcase-avatar">JL</span>
+                  <div>
+                    <div style="font-weight: 600;">Pune &rarr; Surat</div>
+                    <div style="font-size: 0.68rem; color: var(--muted-foreground);">In Transit</div>
+                  </div>
+                </div>
+                <strong>+$640</strong>
+              </div>
+              <div class="showcase-list-row">
+                <div class="showcase-list-left">
+                  <span class="showcase-avatar">AR</span>
+                  <div>
+                    <div style="font-weight: 600;">Bengaluru &rarr; Chennai</div>
+                    <div style="font-size: 0.68rem; color: var(--muted-foreground);">Arrived</div>
+                  </div>
+                </div>
+                <strong>+$1,250</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -239,10 +518,23 @@
   </script>
 
   {% if messages %}
-    <script>
+    <div id="login-flash-messages" hidden>
       {% for message in messages %}
-        mdtoast("{{ message }}", {type: mdtoast.ERROR});
+        <span data-msg="{{ message }}"></span>
       {% endfor %}
+    </div>
+    <script>
+      (function () {
+        toastr.options = {
+          closeButton: true,
+          progressBar: true,
+          positionClass: "toast-top-right",
+          timeOut: 4000
+        };
+        document.querySelectorAll("#login-flash-messages [data-msg]").forEach(function (el) {
+          toastr.error(el.getAttribute("data-msg"));
+        });
+      })();
     </script>
   {% endif %}
 </body>

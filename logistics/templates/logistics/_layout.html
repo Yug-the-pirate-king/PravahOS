@@ -6,10 +6,35 @@
   <meta charset="utf-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="">
-  <meta name="theme-color" content="#001542">
+  <meta name="description" content="PravahOS — logistics transportation management workspace">
+  <meta name="theme-color" content="#ffffff">
 
   <title>{% block title %}{% endblock %} | {% get_company_name %}</title>
+
+  <script>
+    (function () {
+      var t = localStorage.getItem("pravah-theme") || "light";
+      var isDark = t === "dark" || (t === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      if (isDark) {
+        document.documentElement.classList.add("dark");
+        var meta = document.querySelector("meta[name='theme-color']");
+        if (meta) meta.setAttribute("content", "#020817");
+      }
+    })();
+  </script>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Pace.js — page load progress bar -->
+  <script src="{% static 'AdminLTE-3.0.5/plugins/pace-progress/pace.min.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'AdminLTE-3.0.5/plugins/pace-progress/themes/blue/pace-theme-flat-top.css' %}">
+
+  <!-- Toastr & SweetAlert2 -->
+  <link rel="stylesheet" href="{% static 'AdminLTE-3.0.5/plugins/toastr/toastr.min.css' %}">
+  <link rel="stylesheet" href="{% static 'AdminLTE-3.0.5/plugins/sweetalert2/sweetalert2.min.css' %}">
 
   <!-- Font Awesome Icons -->
   <link rel="stylesheet" href="{% static 'AdminLTE-3.0.5/plugins/fontawesome-free/css/all.min.css' %}">
@@ -24,19 +49,12 @@
   <link rel="stylesheet" href="{% static 'AdminLTE-3.0.5/plugins/datatables-fixedcolumns/css/fixedColumns.bootstrap4.css' %}">
   <!-- Theme style -->
   <link rel="stylesheet" href="{% static 'AdminLTE-3.0.5/dist/css/adminlte.min.css' %}">
-  <!-- Google Font: Source Sans Pro -->
-  <link href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,400i,700" rel="stylesheet">
 
   <!-- REQUIRED SCRIPTS -->
-  <!-- jQuery -->
   <script src="{% static 'AdminLTE-3.0.5/plugins/jquery/jquery.min.js' %}"></script>
-  <!-- Bootstrap 4 -->
   <script src="{% static 'AdminLTE-3.0.5/plugins/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
-  <!-- overlayScrollbars -->
   <script src="{% static 'AdminLTE-3.0.5/plugins/overlayScrollbars/js/jquery.overlayScrollbars.min.js' %}"></script>
-  <!-- Select2 -->
   <script src="{% static 'AdminLTE-3.0.5/plugins/select2/js/select2.full.min.js' %}"></script>
-  <!-- DataTables -->
   <script src="{% static 'AdminLTE-3.0.5/plugins/datatables/jquery.dataTables.min.js' %}"></script>
   <script src="{% static 'AdminLTE-3.0.5/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js' %}"></script>
   <script src="{% static 'AdminLTE-3.0.5/plugins/datatables-buttons/js/dataTables.buttons.min.js' %}"></script>
@@ -44,7 +62,6 @@
   <script src="{% static 'AdminLTE-3.0.5/plugins/datatables-buttons/js/buttons.colVis.min.js' %}"></script>
   <script src="{% static 'AdminLTE-3.0.5/plugins/datatables-fixedcolumns/js/dataTables.fixedColumns.min.js' %}"></script>
   <script src="{% static 'AdminLTE-3.0.5/plugins/datatables-fixedcolumns/js/fixedColumns.bootstrap4.min.js' %}"></script>
-  <!-- AdminLTE App -->
   <script src="{% static 'AdminLTE-3.0.5/dist/js/adminlte.min.js' %}"></script>
 
   <!-- Custom -->
@@ -59,6 +76,8 @@
   {% block head_append_css %}
   {% endblock %}
 
+  <script src="{% static 'AdminLTE-3.0.5/plugins/toastr/toastr.min.js' %}"></script>
+  <script src="{% static 'AdminLTE-3.0.5/plugins/sweetalert2/sweetalert2.all.min.js' %}"></script>
   <script src="{% static 'js/duDatepicker.min.js' %}"></script>
   <script src="{% static 'js/mdtimepicker.min.js' %}"></script>
   <script src="{% static 'js/duDialog.min.js' %}"></script>
@@ -68,191 +87,249 @@
   <script src="{% static 'js/custom.js' %}"></script>
   {% block head_append_js %}
   {% endblock %}
-
 </head>
 
-{# layout-fixed: Fixed sidebar with custom scrollbar (overlayScrollbars) when content overflows #}
-{# layout-navbar-fixed: Fixed navbar at the top of the page #}
-{# sidebar-collapse: Collapse sidebar, toggled by clicking '[data-widget="pushmenu"]' #}
-<body class="hold-transition sidebar-mini layout-fixed layout-navbar-fixed {% if request.COOKIES.ui_enable_sidebar_collapse == 'true' %}sidebar-collapse{% endif %}">
+<body class="hold-transition sidebar-mini layout-fixed layout-navbar-fixed shadcn-shell {% if request.COOKIES.ui_enable_sidebar_collapse == 'true' %}sidebar-collapse{% endif %}">
 
 <div class="wrapper">
-  <!-- Navbar -->
-  <nav class="main-header navbar navbar-expand navbar-white navbar-light">
+  <!-- Navbar (shadcn-admin Header style) -->
+  <nav class="main-header navbar navbar-expand navbar-light">
     <!-- Left navbar links -->
-    <ul class="navbar-nav">
+    <ul class="navbar-nav align-items-center">
       <li class="nav-item">
-        <a class="nav-link" data-widget="pushmenu" href="#" role="button"><i class="fas fa-bars"></i></a>
+        <a class="nav-link shadcn-sidebar-trigger" data-widget="pushmenu" href="#" role="button" aria-label="Toggle sidebar">
+          <i class="ri-side-bar-line"></i>
+        </a>
       </li>
-      <li class="nav-item d-none d-sm-inline-block">
-        <a href="{% url 'logistics:welcome' %}" class="nav-link">Home</a>
+      <li class="nav-item d-none d-md-flex align-items-center">
+        <span class="header-sep" aria-hidden="true"></span>
+      </li>
+      <li class="nav-item d-none d-md-flex">
+        <nav class="shadcn-topnav" aria-label="Primary quick navigation">
+          <a href="{% url 'logistics:welcome' %}" class="shadcn-topnav-link {% if request.resolver_match.url_name == 'welcome' %}is-active{% endif %}">Overview</a>
+          {% if "manage_waybill__search"|is_logged_user_has_perm:request %}
+          <a href="{% url 'logistics:manage_waybill' %}" class="shadcn-topnav-link {% if 'waybill' in request.path %}is-active{% endif %}">Waybills</a>
+          {% endif %}
+          {% if "manage_transport_out__search"|is_logged_user_has_perm:request %}
+          <a href="{% url 'logistics:manage_transport_out' %}" class="shadcn-topnav-link {% if 'transport_out' in request.path %}is-active{% endif %}">Dispatch</a>
+          {% endif %}
+          {% if "report_table_src_waybill"|is_logged_user_has_perm:request %}
+          <a href="{% url 'logistics:report_table_src_waybill' %}" class="shadcn-topnav-link {% if 'report_table' in request.path %}is-active{% endif %}">Reports</a>
+          {% endif %}
+        </nav>
       </li>
     </ul>
 
-    <!-- Search FORM -->
-    <form action="{% url 'logistics:quick_search_waybill' %}" class="form-inline ml-3" method="post">
-      {% csrf_token %}
-      <div class="input-group input-group-sm">
-        <input class="form-control form-control-navbar" type="text" name="search_string" placeholder="Quick Search (Waybill ID / Name / Phone)" aria-label="Search">
-        <div class="input-group-append">
-          <button class="btn btn-navbar" type="submit">
-            <i class="fas fa-search"></i>
+    <!-- Right navbar links -->
+    <ul class="navbar-nav ml-auto align-items-center header-right-group">
+      <!-- Unified Search / Command Menu Trigger (⌘K) -->
+      <li class="nav-item">
+        <button type="button" class="cmd-trigger-btn" id="cmd-menu-trigger" aria-keyshortcuts="Meta+K Control+K" title="Search pages or waybills (Ctrl+K)">
+          <i class="ri-search-line"></i>
+          <span class="cmd-trigger-text d-none d-sm-inline">Search waybills or pages...</span>
+          <kbd class="d-none d-sm-inline-flex"><span>⌘</span>K</kbd>
+        </button>
+      </li>
+
+      <!-- Theme Switcher (Light / Dark / System) -->
+      <li class="nav-item dropdown">
+        <button type="button" class="icon-circle-btn" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" aria-label="Toggle theme" id="theme-toggle-btn">
+          <i class="ri-sun-line theme-icon-light"></i>
+          <i class="ri-moon-line theme-icon-dark"></i>
+        </button>
+        <div class="dropdown-menu dropdown-menu-right shadcn-dropdown-menu" id="theme-dropdown-menu">
+          <button type="button" class="dropdown-item theme-choice" data-theme-value="light">
+            <i class="ri-sun-line"></i>
+            <span>Light</span>
+            <i class="ri-check-line theme-check ml-auto"></i>
+          </button>
+          <button type="button" class="dropdown-item theme-choice" data-theme-value="dark">
+            <i class="ri-moon-line"></i>
+            <span>Dark</span>
+            <i class="ri-check-line theme-check ml-auto"></i>
+          </button>
+          <button type="button" class="dropdown-item theme-choice" data-theme-value="system">
+            <i class="ri-computer-line"></i>
+            <span>System</span>
+            <i class="ri-check-line theme-check ml-auto"></i>
           </button>
         </div>
-      </div>
-    </form>
+      </li>
 
-  {% comment "Unused now" %}
-    <!-- Right navbar links -->
-    <ul class="navbar-nav ml-auto">
-      <!-- Notifications Dropdown Menu -->
+      <!-- Profile Dropdown -->
       <li class="nav-item dropdown">
-        <a class="nav-link" data-toggle="dropdown" href="#">
-          <i class="far fa-bell"></i>
-          <span class="badge badge-warning navbar-badge">15</span>
+        <a class="topbar-user" data-toggle="dropdown" href="#" role="button" aria-haspopup="true" aria-expanded="false" aria-label="User menu">
+          <span class="avatar-initials">{{ request.session.user.name|slice:":1"|upper }}</span>
         </a>
-        <div class="dropdown-menu dropdown-menu-lg dropdown-menu-right">
-          <span class="dropdown-header">15 Unread Messages</span>
-          <div class="dropdown-divider"></div>
-          <a href="#" class="dropdown-item">
-            <i class="fas fa-envelope mr-2"></i> 4 new messages
-            <span class="float-right text-muted text-sm">3 mins</span>
+        <div class="dropdown-menu dropdown-menu-right user-dropdown shadcn-dropdown-menu">
+          <div class="dropdown-user-head">
+            <span class="avatar-initials avatar-initials--lg">{{ request.session.user.name|slice:":1"|upper }}</span>
+            <div>
+              <strong>{{ request.session.user.name }}</strong>
+              <span>{{ request.session.user.department_name }}</span>
+            </div>
+          </div>
+          <a class="dropdown-item" href="{% url 'logistics:change_password' %}">
+            <i class="ri-lock-password-line"></i>
+            Change password
           </a>
           <div class="dropdown-divider"></div>
-          <a href="#" class="dropdown-item">
-            <i class="fas fa-users mr-2"></i> 8 friend requests
-            <span class="float-right text-muted text-sm">12 hours</span>
+          <a class="dropdown-item text-danger js-signout-link" href="{% url 'logistics:logout' %}">
+            <i class="ri-logout-box-r-line"></i>
+            Sign out
           </a>
-          <div class="dropdown-divider"></div>
-          <a href="#" class="dropdown-item">
-            <i class="fas fa-file mr-2"></i> 3 new reports
-            <span class="float-right text-muted text-sm">2 days</span>
-          </a>
-          <div class="dropdown-divider"></div>
-          <a href="#" class="dropdown-item dropdown-footer">See All Notifications</a>
         </div>
       </li>
     </ul>
-  {% endcomment %}
   </nav>
 
-  <!-- Main Sidebar Container -->
-  <aside class="main-sidebar sidebar-dark-primary elevation-4">
+  <!-- Main Sidebar Container (shadcn-admin Sidebar style) -->
+  <aside class="main-sidebar shadcn-sidebar">
     <!-- Brand Logo -->
-    <a href="{% url 'logistics:welcome' %}" class="brand-link elevation-4">
-      <img src="{% static 'AdminLTE-3.0.5/dist/img/AdminLTELogo.png' %}" alt="AdminLTE Logo" class="brand-image img-circle elevation-3"
-           style="opacity: .8">
-      <span class="brand-text font-weight-light">{% get_company_name %} Co., Ltd.</span>
+    <a href="{% url 'logistics:welcome' %}" class="brand-link">
+      <span class="brand-mark">P</span>
+      <span class="brand-text">
+        <strong>{% get_company_name %}</strong>
+        <small>Logistics OS</small>
+      </span>
     </a>
 
     <!-- Sidebar -->
-    <div class="sidebar">
-      <!-- Sidebar user panel (optional) -->
-      <nav class="mt-2" style="border-bottom: 1px solid #4f5962;">
-        <ul class="nav nav-pills nav-sidebar flex-column nav-child-indent" data-widget="treeview" role="menu" data-accordion="false">
-          <li class="nav-item has-treeview">
-            <a href="#" class="nav-link" style="padding-left: 14px;">
-              <img src="{% static 'AdminLTE-3.0.5/dist/img/user2-160x160.jpg' %}" class="nav-user-icon img-circle elevation-2" alt="User Image">
-              <p>{{ request.session.user.name }} ({{ request.session.user.department_name }})</p>
-            </a>
-            <ul class="nav nav-treeview">
-              <li class="nav-item">
-                <a href="{% url 'logistics:change_password' %}" class="nav-link ">
-                  <i class="fas fa-lock nav-icon"></i>
-                  <p>Change Password</p>
-                </a>
-              </li>
-              <li class="nav-item">
-                <a href="{% url 'logistics:logout' %}" class="nav-link ">
-                  <i class="fas fa-sign-out-alt nav-icon"></i>
-                  <p>Log Out</p>
-                </a>
-              </li>
-            </ul>
-          </li>
-        </ul>
-      </nav>
-
-      <!-- Sidebar Menu -->
-      <nav class="mt-2">
-        <ul class="nav nav-pills nav-sidebar flex-column nav-child-indent" data-widget="treeview" role="menu" data-accordion="false">
+    <div class="sidebar shadcn-sidebar-body">
+      <div class="sidebar-scroll">
+        <div class="sidebar-group-label">General</div>
+        <nav>
+          <ul class="nav nav-pills nav-sidebar flex-column nav-child-indent" data-widget="treeview" role="menu" data-accordion="false">
+            <li class="nav-item">
+              <a href="{% url 'logistics:welcome' %}" class="nav-link {% if request.resolver_match.url_name == 'welcome' %}active{% endif %}">
+                <i class="ri-dashboard-line nav-icon"></i>
+                <p>Dashboard</p>
+              </a>
+            </li>
             {% show_sidebar_menu_items %}
-        </ul>
-      </nav>
-      <!-- /.sidebar-menu -->
-    </div>
-    <!-- /.sidebar -->
-  </aside>
+          </ul>
+        </nav>
+      </div>
 
-  <!-- Content Wrapper. Contains page content -->
-  <div class="content-wrapper text-sm">
-    <!-- Content Header (Page header) -->
-    <div class="content-header ml-1">
-      <div class="container-fluid">
-        <div class="row mb-2">
-          <h1 class="text-dark">{% block header_title %}{% endblock %}</h1>
-        </div>
-        <div class="row mb-2">
-          <span class="text-muted">{% block header_subtitle %}{% endblock %}</span>
+      <!-- Sidebar User Footer (pinned at bottom) -->
+      <div class="sidebar-user-footer">
+        <div class="sidebar-user">
+          <span class="avatar-initials">{{ request.session.user.name|slice:":1"|upper }}</span>
+          <div class="sidebar-user-info">
+            <strong>{{ request.session.user.name }}</strong>
+            <span>{{ request.session.user.department_name }}</span>
+          </div>
+          <a href="{% url 'logistics:logout' %}" class="sidebar-logout-icon js-signout-link" title="Sign out" aria-label="Sign out">
+            <i class="ri-logout-box-r-line"></i>
+          </a>
         </div>
       </div>
     </div>
-    <!-- /.content-header -->
+  </aside>
+
+  <!-- Content Wrapper -->
+  <div class="content-wrapper text-sm">
+    <div class="content-header">
+      <div class="container-fluid">
+        <div class="page-heading">
+          <div class="page-heading-text">
+            {% get_breadcrumbs as breadcrumbs %}
+            {% if breadcrumbs %}
+            <div class="page-breadcrumb">
+              <a href="{% url 'logistics:welcome' %}">Home</a>
+              {% for crumb in breadcrumbs %}
+                <i class="ri-arrow-right-s-line"></i>
+                <span class="{% if forloop.last %}current{% endif %}">{{ crumb.label }}</span>
+              {% endfor %}
+            </div>
+            {% endif %}
+            <h1>{% block header_title %}{% endblock %}</h1>
+            {% block header_subtitle_wrap %}
+            <p class="page-subtitle">{% block header_subtitle %}{% endblock %}</p>
+            {% endblock %}
+          </div>
+          <div class="page-heading-actions">
+            {% block header_actions %}{% endblock %}
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- Main content -->
     <div class="content">
-    {% for message in messages %}
-      {% show_message message %}
-    {% endfor %}
-      <div class="container-fluid mb-4">
-        <div class="card p-3 row">
+      <div class="container-fluid">
+      {% for message in messages %}
+        {% show_message message %}
+      {% endfor %}
+        <div class="{% block page_wrapper_class %}card page-card p-3 row{% endblock %}">
           {% block content %}
           {% endblock %}
         </div>
       </div>
     </div>
-    <!-- /.content -->
   </div>
 
   <!-- Main Footer -->
   <footer class="main-footer text-sm">
-    <!-- To the right -->
-    <div class="float-right d-none d-sm-inline">
-      Copyright &copy; 2021. All rights reserved.
+    <div class="float-right d-none d-sm-inline footer-note">
+      <i class="ri-shield-check-line"></i>
+      PravahOS Workspace
     </div>
-    <!-- Default to the left -->
-    <strong>PravahOS</strong>
+    <strong>{% get_company_name %}</strong>
+    <span class="text-muted">&copy; {% now "Y" %} All rights reserved.</span>
   </footer>
 </div>
 
+<!-- Hidden Quick Search Form (submitted from ⌘K Command Menu) -->
+<form id="cmd-waybill-search-form" action="{% url 'logistics:quick_search_waybill' %}" method="post" hidden>
+  {% csrf_token %}
+  <input type="hidden" name="search_string" id="cmd-waybill-search-input">
+</form>
+
+<!-- Command Menu Modal (⌘K) inspired by shadcn-admin -->
+<div class="modal fade cmd-modal" id="pravah-command-dialog" tabindex="-1" role="dialog" aria-label="Command Menu" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+    <div class="modal-content cmd-content">
+      <div class="cmd-input-row">
+        <i class="ri-search-line"></i>
+        <input type="text" id="cmd-search-input" class="cmd-input" placeholder="Search waybill ID, customer, or jump to a page..." autocomplete="off" aria-label="Command search">
+        <button type="button" class="cmd-esc-badge" data-dismiss="modal">ESC</button>
+      </div>
+      <div class="cmd-list" id="cmd-results-list">
+        <button type="button" class="cmd-item cmd-waybill-action d-none" id="cmd-waybill-trigger">
+          <i class="ri-search-eye-line cmd-item-icon"></i>
+          <span class="cmd-item-name">Search waybills for "<strong id="cmd-waybill-query-label"></strong>"</span>
+          <span class="cmd-item-hint ml-auto">Enter</span>
+        </button>
+        {% get_permitted_nav_items as cmd_items %}
+        <div class="cmd-group-heading" id="cmd-nav-heading">Navigation</div>
+        {% for nav in cmd_items %}
+        <a href="{{ nav.url }}" class="cmd-item cmd-nav-item" data-cmd-text="{{ nav.group }} {{ nav.name }}">
+          <i class="{{ nav.icon }} cmd-item-icon"></i>
+          <span class="cmd-item-group">{{ nav.group }}</span>
+          <i class="ri-arrow-right-s-line cmd-item-sep"></i>
+          <span class="cmd-item-name">{{ nav.name }}</span>
+        </a>
+        {% endfor %}
+        <div class="cmd-separator"></div>
+        <div class="cmd-group-heading">Theme</div>
+        <button type="button" class="cmd-item cmd-nav-item" data-cmd-theme="light" data-cmd-text="theme light mode">
+          <i class="ri-sun-line cmd-item-icon"></i>
+          <span class="cmd-item-name">Light</span>
+        </button>
+        <button type="button" class="cmd-item cmd-nav-item" data-cmd-theme="dark" data-cmd-text="theme dark mode">
+          <i class="ri-moon-line cmd-item-icon"></i>
+          <span class="cmd-item-name">Dark</span>
+        </button>
+        <button type="button" class="cmd-item cmd-nav-item" data-cmd-theme="system" data-cmd-text="theme system default">
+          <i class="ri-computer-line cmd-item-icon"></i>
+          <span class="cmd-item-name">System</span>
+        </button>
+        <div class="cmd-empty d-none" id="cmd-empty-state">No navigation matches. Press Enter to search waybills.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
 </body>
-
-{% comment "Disable WebSocket for now" %}
-<script>
-const messageSocket = new WebSocket('ws://' + window.location.host + '/ws/message/');
-
-// On open: onopen
-messageSocket.onopen = function(e) {
-  console.log("Websocket has been successfully connected.");
-};
-
-// On message: onmessage
-messageSocket.onmessage = function(e) {
-  let json_data = JSON.parse(e.data);
-  mdtoast_success("Message from server: " + json_data.message);
-};
-
-// On close: onclose
-messageSocket.onclose = function(e) {
-  console.error("Websocket closed unexpectedly.");
-};
-
-// Actively close connection: close
-// Send message: send
-// messageSocket.send(JSON.stringify({
-  // 'message': "Test message"
-// }));
-</script>
-{% endcomment %}
-
 </html>

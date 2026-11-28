@@ -157,6 +157,61 @@ def get_company_name():
     global_settings = get_global_settings()
     return global_settings.company_name if global_settings else "PravahOS"
 
+@register.simple_tag(takes_context=True)
+def get_breadcrumbs(context):
+    """ Generate breadcrumb items for the current page """
+    request = context.get("request")
+    if request is None:
+        return []
+    current_url = request.path
+    if current_url == reverse("logistics:welcome"):
+        return []
+    for item in get_sidebar_menu_items():
+        for child in item.children:
+            if child is None:
+                continue
+            if child.url == current_url:
+                return [{"label": item.name}, {"label": child.name}]
+    resolver_match = getattr(request, "resolver_match", None)
+    if resolver_match and resolver_match.url_name:
+        label = resolver_match.url_name.replace("_", " ").title()
+        return [{"label": label}]
+    return []
+
+@register.simple_tag(takes_context=True)
+def get_permitted_nav_items(context):
+    """ Return flat list of permitted navigation items for the Command Menu """
+    request = context.get("request")
+    if request is None:
+        return []
+    is_admin = False
+    try:
+        is_admin = bool(get_logged_user(request).administrator)
+    except Exception:
+        is_admin = False
+    results = [{"group": "General", "name": "Dashboard", "url": reverse("logistics:welcome"), "icon": "ri-dashboard-3-line"}]
+    for item in get_sidebar_menu_items():
+        for child in item.children:
+            if not child or not child.url:
+                continue
+            if child.need_perm and not is_logged_user_has_perm(request, child.need_perm):
+                continue
+            if child.admin_only and not is_admin:
+                continue
+            results.append({
+                "group": item.name,
+                "name": child.name,
+                "url": child.url,
+                "icon": child.icon,
+            })
+    results.append({
+        "group": "Account",
+        "name": "Change Password",
+        "url": reverse("logistics:change_password"),
+        "icon": "ri-lock-password-line",
+    })
+    return results
+
 @register.inclusion_tag('logistics/_inclusions/_message.html')
 def show_message(message):
     """ Page message banner

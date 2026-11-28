@@ -1,237 +1,453 @@
 {% extends "logistics/_layout.html" %}
 {% load static %}
 {% load utils_extras %}
+{% load logistics_extras %}
 {% block title %}Dashboard{% endblock %}
 {% block header_title %}Dashboard{% endblock %}
 {% block header_subtitle %}Last signed in: {{ request.session.user.logged_in_time }}{% endblock %}
-  {% block head_append_js %}
-    <script src="{% static 'AdminLTE-3.0.5/plugins/chart.js/Chart.min.js' %}"></script>
-    <script src="{% url 'logistics:welcome_js' %}"></script>
-  {% endblock %}
-          {% block content %}
-            <!-- Today's Activity KPIs -->
-            <div class="col-12 dashboard-section">
-              <div class="section-heading">
+{% block page_wrapper_class %}row{% endblock %}
+{% block header_actions %}
+  {% if "manage_waybill__search"|is_logged_user_has_perm:request %}
+  <a href="{% url 'logistics:manage_waybill' %}" class="btn btn-outline-primary btn-sm">
+    <i class="ri-file-list-3-line mr-1"></i> Manage Waybills
+  </a>
+  {% endif %}
+  {% if "add_waybill"|is_logged_user_has_perm:request %}
+  <a href="{% url 'logistics:add_waybill' %}" class="btn btn-primary btn-sm">
+    <i class="ri-add-line mr-1"></i> New Waybill
+  </a>
+  {% endif %}
+{% endblock %}
+
+{% block head_append_js %}
+  <script src="{% static 'AdminLTE-3.0.5/plugins/chart.js/Chart.min.js' %}"></script>
+  <script src="{% url 'logistics:welcome_js' %}"></script>
+{% endblock %}
+
+{% block content %}
+  <!-- Shadcn-style Tabs (Overview / Analytics) -->
+  <div class="col-12 shadcn-dashboard">
+    <div class="shadcn-tabs-bar">
+      <ul class="nav nav-pills shadcn-tabs-list" id="dashboard-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+          <a class="nav-link active" id="tab-overview-link" data-toggle="pill" href="#tab-overview" role="tab" aria-controls="tab-overview" aria-selected="true">Overview</a>
+        </li>
+        <li class="nav-item" role="presentation">
+          <a class="nav-link" id="tab-analytics-link" data-toggle="pill" href="#tab-analytics" role="tab" aria-controls="tab-analytics" aria-selected="false">Analytics</a>
+        </li>
+      </ul>
+      <span class="shadcn-period-pill d-none d-sm-inline-flex">
+        <i class="ri-calendar-2-line"></i> Last 7 Days
+      </span>
+    </div>
+
+    <div class="tab-content" id="dashboard-tab-content">
+      <!-- ==================== OVERVIEW TAB ==================== -->
+      <div class="tab-pane fade show active" id="tab-overview" role="tabpanel" aria-labelledby="tab-overview-link">
+        <!-- 4 KPI Cards (shadcn-admin style) -->
+        <div class="row shadcn-kpi-grid">
+          <div class="col-xl-3 col-sm-6 mb-3">
+            <a href="javascript:" id="today_waybill" class="shadcn-kpi-card">
+              <div class="shadcn-kpi-head">
+                <span class="shadcn-kpi-title">New Waybills</span>
+                <i class="ri-file-add-line shadcn-kpi-icon"></i>
+              </div>
+              <div class="shadcn-kpi-value counter" data-target="{{ data_dic.today.waybill }}">{{ data_dic.today.waybill }}</div>
+              <p class="shadcn-kpi-meta">Created today &middot; <span>View all</span></p>
+            </a>
+          </div>
+          <div class="col-xl-3 col-sm-6 mb-3">
+            <a href="javascript:" id="today_transport_out" class="shadcn-kpi-card">
+              <div class="shadcn-kpi-head">
+                <span class="shadcn-kpi-title">Dispatched Today</span>
+                <i class="ri-truck-line shadcn-kpi-icon"></i>
+              </div>
+              <div class="shadcn-kpi-value counter" data-target="{{ data_dic.today.transport_out }}">{{ data_dic.today.transport_out }}</div>
+              <p class="shadcn-kpi-meta">Waybills departed &middot; <span>Inspect</span></p>
+            </a>
+          </div>
+          <div class="col-xl-3 col-sm-6 mb-3">
+            <a href="javascript:" id="today_arrival" class="shadcn-kpi-card">
+              <div class="shadcn-kpi-head">
+                <span class="shadcn-kpi-title">Arrived Today</span>
+                <i class="ri-map-pin-time-line shadcn-kpi-icon"></i>
+              </div>
+              <div class="shadcn-kpi-value counter" data-target="{{ data_dic.today.arrival }}">{{ data_dic.today.arrival }}</div>
+              <p class="shadcn-kpi-meta">Reached destination &middot; <span>Inspect</span></p>
+            </a>
+          </div>
+          <div class="col-xl-3 col-sm-6 mb-3">
+            <a href="javascript:" id="today_sign_for" class="shadcn-kpi-card">
+              <div class="shadcn-kpi-head">
+                <span class="shadcn-kpi-title">Signed For Today</span>
+                <i class="ri-check-double-line shadcn-kpi-icon"></i>
+              </div>
+              <div class="shadcn-kpi-value counter" data-target="{{ data_dic.today.sign_for }}">{{ data_dic.today.sign_for }}</div>
+              <p class="shadcn-kpi-meta">Completed deliveries &middot; <span>View</span></p>
+            </a>
+          </div>
+        </div>
+
+        <!-- 7-Column Grid: Overview Bar Chart (4/7) + Recent Waybills (3/7) -->
+        <div class="row">
+          <div class="col-lg-7 mb-3">
+            <div class="card shadcn-card h-100">
+              <div class="card-header shadcn-card-header d-flex align-items-center justify-content-between flex-wrap">
                 <div>
-                  <h2>Today's Activity</h2>
-                  <p>Live summary of today's waybill lifecycle</p>
+                  <h3 class="card-title">Overview</h3>
+                  <p class="card-subtitle">Daily freight revenue &amp; waybill volume (7 days)</p>
+                </div>
+                <div class="btn-group btn-group-sm shadcn-segmented" role="group" aria-label="Chart metric">
+                  <button type="button" class="btn active" data-overview-metric="fee">Revenue ($)</button>
+                  <button type="button" class="btn" data-overview-metric="count">Volume</button>
                 </div>
               </div>
-              <div class="row">
-                <div class="col-lg-3 col-6 mb-3">
-                  <a href="javascript:" id="today_waybill" class="stat-card stat-card--blue">
-                    <div class="stat-card-top">
-                      <span class="stat-icon"><i class="ri-file-add-line"></i></span>
-                      <span class="stat-tag">Today</span>
-                    </div>
-                    <div class="stat-value">{{ data_dic.today.waybill }}</div>
-                    <div class="stat-label">New Waybills</div>
-                    <div class="stat-link">View details <i class="ri-arrow-right-s-line"></i></div>
-                  </a>
-                </div>
-                <div class="col-lg-3 col-6 mb-3">
-                  <a href="javascript:" id="today_transport_out" class="stat-card stat-card--green">
-                    <div class="stat-card-top">
-                      <span class="stat-icon"><i class="ri-truck-line"></i></span>
-                      <span class="stat-tag">Today</span>
-                    </div>
-                    <div class="stat-value">{{ data_dic.today.transport_out }}</div>
-                    <div class="stat-label">Dispatched Waybills</div>
-                    <div class="stat-link">View details <i class="ri-arrow-right-s-line"></i></div>
-                  </a>
-                </div>
-                <div class="col-lg-3 col-6 mb-3">
-                  <a href="javascript:" id="today_arrival" class="stat-card stat-card--amber">
-                    <div class="stat-card-top">
-                      <span class="stat-icon"><i class="ri-map-pin-time-line"></i></span>
-                      <span class="stat-tag">Today</span>
-                    </div>
-                    <div class="stat-value">{{ data_dic.today.arrival }}</div>
-                    <div class="stat-label">Arrived Waybills</div>
-                    <div class="stat-link">View details <i class="ri-arrow-right-s-line"></i></div>
-                  </a>
-                </div>
-                <div class="col-lg-3 col-6 mb-3">
-                  <a href="javascript:" id="today_sign_for" class="stat-card stat-card--purple">
-                    <div class="stat-card-top">
-                      <span class="stat-icon"><i class="ri-inbox-archive-line"></i></span>
-                      <span class="stat-tag">Today</span>
-                    </div>
-                    <div class="stat-value">{{ data_dic.today.sign_for }}</div>
-                    <div class="stat-label">Signed-For Waybills</div>
-                    <div class="stat-link">View details <i class="ri-arrow-right-s-line"></i></div>
-                  </a>
+              <div class="card-body shadcn-card-body">
+                <div class="shadcn-chart-wrap" style="height: 280px;">
+                  <canvas id="overview-bar-chart"></canvas>
                 </div>
               </div>
             </div>
+          </div>
 
-            <!-- Action Queue -->
-            <div class="col-12 dashboard-section">
-              <div class="section-heading">
-                <div>
-                  <h2>Pending Action Queue</h2>
-                  <p>Shipments waiting for the next operational step</p>
-                </div>
+          <div class="col-lg-5 mb-3">
+            <div class="card shadcn-card h-100">
+              <div class="card-header shadcn-card-header">
+                <h3 class="card-title">Recent Waybills</h3>
+                <p class="card-subtitle">Latest shipments recorded in your workspace.</p>
               </div>
-              <div class="row">
-                <div class="col-12 col-sm-6 col-md-3 mb-3">
-                  <a href="javascript:" id="wait_waybill" class="queue-card">
-                    <span class="queue-icon queue-icon--blue"><i class="ri-folder-open-line"></i></span>
-                    <div class="queue-body">
-                      <span class="queue-label">Pending Confirmation</span>
-                      <span class="queue-value">{{ data_dic.wait.waybill }}</span>
+              <div class="card-body shadcn-card-body">
+                {% if recent_waybills %}
+                <div class="recent-list">
+                  {% for wb in recent_waybills %}
+                  <a href="{% url 'logistics:detail_waybill' wb.id %}" class="recent-list-item">
+                    <span class="recent-avatar">{{ wb.src_customer_name|slice:":2"|upper }}</span>
+                    <div class="recent-info">
+                      <div class="recent-title">{{ wb.src_customer_name }} &rarr; {{ wb.dst_customer_name }}</div>
+                      <div class="recent-sub">
+                        #{{ wb.get_full_id }} &middot; {{ wb.src_department.name }} to {{ wb.dst_department.name }} &middot; {{ wb.get_status_display }}
+                      </div>
                     </div>
-                    <i class="ri-arrow-right-s-line queue-arrow"></i>
+                    <div class="recent-amount">+${{ wb.fee }}</div>
                   </a>
+                  {% endfor %}
                 </div>
-                <div class="col-12 col-sm-6 col-md-3 mb-3">
-                  <a href="javascript:" id="wait_transport_out" class="queue-card">
-                    <span class="queue-icon queue-icon--green"><i class="ri-send-plane-line"></i></span>
-                    <div class="queue-body">
-                      <span class="queue-label">Pending Dispatch</span>
-                      <span class="queue-value">{{ data_dic.wait.transport_out }}</span>
-                    </div>
-                    <i class="ri-arrow-right-s-line queue-arrow"></i>
-                  </a>
+                {% else %}
+                <div class="text-center text-muted py-5">
+                  <i class="ri-inbox-line" style="font-size: 1.75rem; opacity: 0.5;"></i>
+                  <p class="mb-0 mt-2">No recent waybills found.</p>
                 </div>
-                <div class="col-12 col-sm-6 col-md-3 mb-3">
-                  <a href="javascript:" id="wait_arrival" class="queue-card">
-                    <span class="queue-icon queue-icon--amber"><i class="ri-route-line"></i></span>
-                    <div class="queue-body">
-                      <span class="queue-label">Pending Arrival</span>
-                      <span class="queue-value">{{ data_dic.wait.arrival }}</span>
-                    </div>
-                    <i class="ri-arrow-right-s-line queue-arrow"></i>
-                  </a>
-                </div>
-                <div class="col-12 col-sm-6 col-md-3 mb-3">
-                  <a href="javascript:" id="wait_sign_for" class="queue-card">
-                    <span class="queue-icon queue-icon--purple"><i class="ri-check-double-line"></i></span>
-                    <div class="queue-body">
-                      <span class="queue-label">Pending Sign-For</span>
-                      <span class="queue-value">{{ data_dic.wait.sign_for }}</span>
-                    </div>
-                    <i class="ri-arrow-right-s-line queue-arrow"></i>
-                  </a>
-                </div>
+                {% endif %}
               </div>
             </div>
+          </div>
+        </div>
 
-            <!-- Weekly Trends -->
-            <div class="col-12 dashboard-section">
-              <div class="section-heading">
-                <div>
-                  <h2>Weekly Performance</h2>
-                  <p>7-day comparison against the previous week</p>
+        <!-- Pending Action Queue -->
+        <div class="dashboard-section mt-1">
+          <div class="section-heading">
+            <div>
+              <h2>Pending Action Queue</h2>
+              <p>Shipments awaiting the next operational step</p>
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-12 col-sm-6 col-xl-3 mb-3">
+              <a href="javascript:" id="wait_waybill" class="shadcn-queue-card">
+                <span class="shadcn-queue-icon"><i class="ri-folder-open-line"></i></span>
+                <div class="queue-body">
+                  <span class="queue-label">Pending Confirmation</span>
+                  <span class="queue-value counter" data-target="{{ data_dic.wait.waybill }}">{{ data_dic.wait.waybill }}</span>
                 </div>
+                <i class="ri-arrow-right-s-line queue-arrow"></i>
+              </a>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3 mb-3">
+              <a href="javascript:" id="wait_transport_out" class="shadcn-queue-card">
+                <span class="shadcn-queue-icon"><i class="ri-send-plane-line"></i></span>
+                <div class="queue-body">
+                  <span class="queue-label">Pending Dispatch</span>
+                  <span class="queue-value counter" data-target="{{ data_dic.wait.transport_out }}">{{ data_dic.wait.transport_out }}</span>
+                </div>
+                <i class="ri-arrow-right-s-line queue-arrow"></i>
+              </a>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3 mb-3">
+              <a href="javascript:" id="wait_arrival" class="shadcn-queue-card">
+                <span class="shadcn-queue-icon"><i class="ri-route-line"></i></span>
+                <div class="queue-body">
+                  <span class="queue-label">Pending Arrival</span>
+                  <span class="queue-value counter" data-target="{{ data_dic.wait.arrival }}">{{ data_dic.wait.arrival }}</span>
+                </div>
+                <i class="ri-arrow-right-s-line queue-arrow"></i>
+              </a>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3 mb-3">
+              <a href="javascript:" id="wait_sign_for" class="shadcn-queue-card">
+                <span class="shadcn-queue-icon"><i class="ri-check-double-line"></i></span>
+                <div class="queue-body">
+                  <span class="queue-label">Pending Sign-For</span>
+                  <span class="queue-value counter" data-target="{{ data_dic.wait.sign_for }}">{{ data_dic.wait.sign_for }}</span>
+                </div>
+                <i class="ri-arrow-right-s-line queue-arrow"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== ANALYTICS TAB ==================== -->
+      <div class="tab-pane fade" id="tab-analytics" role="tabpanel" aria-labelledby="tab-analytics-link">
+        <div class="row">
+          <div class="col-12 col-md-6 mb-3">
+            <div class="card shadcn-card chart-card">
+              <div class="card-header shadcn-card-header">
+                <h3 class="card-title">Waybill Volume Trend</h3>
               </div>
-              <div class="row">
-                <div class="col-12 col-md-6 mb-3">
-                  <div class="card chart-card">
-                    <div class="card-header">
-                      <h3 class="card-title">Waybill Volume Trend</h3>
-                    </div>
-                    <div class="card-body">
-                      <div class="chart-meta">
-                        <div class="chart-total">
-                          <strong>{{ waybill_num_this_week_total }}</strong>
-                          <span>New Waybills (Past 7 Days)</span>
-                        </div>
-                        <div class="chart-change">
-                          {% if waybill_num_change_rate_percentage >= 0 %}
-                            <span class="text-success">
-                              <i class="ri-arrow-up-s-line"></i>{{ waybill_num_change_rate_percentage | abs | floatformat }}%
-                            </span>
-                          {% else %}
-                            <span class="text-danger">
-                              <i class="ri-arrow-down-s-line"></i>{{ waybill_num_change_rate_percentage | abs | floatformat }}%
-                            </span>
-                          {% endif %}
-                          <small>vs. Prior 7 Days</small>
-                        </div>
-                      </div>
-
-                      <div class="chart-canvas-wrap">
-                        <canvas id="waybill-num-chart"></canvas>
-                      </div>
-
-                      <div class="chart-legend">
-                        <span><i class="legend-dot"></i> This Week</span>
-                        <span><i class="legend-dot legend-dot--muted"></i> Last Week</span>
-                      </div>
-                    </div>
+              <div class="card-body shadcn-card-body">
+                <div class="chart-meta">
+                  <div class="chart-total">
+                    <strong>{{ waybill_num_this_week_total }}</strong>
+                    <span>New Waybills (Past 7 Days)</span>
+                  </div>
+                  <div class="chart-change">
+                    {% if waybill_num_change_rate_percentage >= 0 %}
+                      <span class="text-success">
+                        <i class="ri-arrow-up-s-line"></i>{{ waybill_num_change_rate_percentage | abs | floatformat }}%
+                      </span>
+                    {% else %}
+                      <span class="text-danger">
+                        <i class="ri-arrow-down-s-line"></i>{{ waybill_num_change_rate_percentage | abs | floatformat }}%
+                      </span>
+                    {% endif %}
+                    <small>vs. Prior 7 Days</small>
                   </div>
                 </div>
-
-                <div class="col-12 col-md-6 mb-3">
-                  <div class="card chart-card">
-                    <div class="card-header">
-                      <h3 class="card-title">Freight Revenue Trend</h3>
-                    </div>
-                    <div class="card-body">
-                      <div class="chart-meta">
-                        <div class="chart-total">
-                          <strong>{{ waybill_fee_this_week_total }}</strong>
-                          <span>Freight Revenue (Past 7 Days)</span>
-                        </div>
-                        <div class="chart-change">
-                          {% if waybill_fee_change_rate_percentage >= 0 %}
-                            <span class="text-success">
-                              <i class="ri-arrow-up-s-line"></i>{{ waybill_fee_change_rate_percentage | abs | floatformat }}%
-                            </span>
-                          {% else %}
-                            <span class="text-danger">
-                              <i class="ri-arrow-down-s-line"></i>{{ waybill_fee_change_rate_percentage | abs | floatformat }}%
-                            </span>
-                          {% endif %}
-                          <small>vs. Prior 7 Days</small>
-                        </div>
-                      </div>
-
-                      <div class="chart-canvas-wrap">
-                        <canvas id="waybill-fee-chart"></canvas>
-                      </div>
-
-                      <div class="chart-legend">
-                        <span><i class="legend-dot" style="background: #06b6d4;"></i> This Week</span>
-                        <span><i class="legend-dot legend-dot--muted"></i> Last Week</span>
-                      </div>
-                    </div>
-                  </div>
+                <div class="chart-canvas-wrap">
+                  <canvas id="waybill-num-chart"></canvas>
+                </div>
+                <div class="chart-legend">
+                  <span><i class="legend-dot"></i> This Week</span>
+                  <span><i class="legend-dot legend-dot--muted"></i> Last Week</span>
                 </div>
               </div>
             </div>
+          </div>
 
-            {{ waybill_num_this_week | json_script:"waybill_num_this_week_data" }}
-            {{ waybill_num_last_week | json_script:"waybill_num_last_week_data" }}
-            {{ waybill_fee_this_week | json_script:"waybill_fee_this_week_data" }}
-            {{ waybill_fee_last_week | json_script:"waybill_fee_last_week_data" }}
-            {{ weekdays              | json_script:"weekdays_data" }}
-            <script>
+          <div class="col-12 col-md-6 mb-3">
+            <div class="card shadcn-card chart-card">
+              <div class="card-header shadcn-card-header">
+                <h3 class="card-title">Freight Revenue Trend</h3>
+              </div>
+              <div class="card-body shadcn-card-body">
+                <div class="chart-meta">
+                  <div class="chart-total">
+                    <strong>${{ waybill_fee_this_week_total }}</strong>
+                    <span>Freight Revenue (Past 7 Days)</span>
+                  </div>
+                  <div class="chart-change">
+                    {% if waybill_fee_change_rate_percentage >= 0 %}
+                      <span class="text-success">
+                        <i class="ri-arrow-up-s-line"></i>{{ waybill_fee_change_rate_percentage | abs | floatformat }}%
+                      </span>
+                    {% else %}
+                      <span class="text-danger">
+                        <i class="ri-arrow-down-s-line"></i>{{ waybill_fee_change_rate_percentage | abs | floatformat }}%
+                      </span>
+                    {% endif %}
+                    <small>vs. Prior 7 Days</small>
+                  </div>
+                </div>
+                <div class="chart-canvas-wrap">
+                  <canvas id="waybill-fee-chart"></canvas>
+                </div>
+                <div class="chart-legend">
+                  <span><i class="legend-dot legend-dot--accent"></i> This Week</span>
+                  <span><i class="legend-dot legend-dot--muted"></i> Last Week</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SimpleBarList (matching shadcn-admin analytics.tsx) -->
+        <div class="row">
+          <div class="col-lg-7 mb-3">
+            <div class="card shadcn-card h-100">
+              <div class="card-header shadcn-card-header">
+                <h3 class="card-title">Waybill Status Breakdown</h3>
+                <p class="card-subtitle">Active shipments grouped by current lifecycle stage</p>
+              </div>
+              <div class="card-body shadcn-card-body">
+                <ul class="simple-bar-list">
+                  {% for item in status_breakdown %}
+                  <li class="simple-bar-item">
+                    <div class="simple-bar-track-col">
+                      <div class="simple-bar-label">{{ item.label }}</div>
+                      <div class="simple-bar-bg">
+                        <div class="simple-bar-fill shadcn-bar-fill" data-pct="{{ item.pct }}"></div>
+                      </div>
+                    </div>
+                    <div class="simple-bar-val">{{ item.count }}</div>
+                  </li>
+                  {% endfor %}
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-5 mb-3">
+            <div class="card shadcn-card h-100">
+              <div class="card-header shadcn-card-header">
+                <h3 class="card-title">Quick Shortcuts</h3>
+                <p class="card-subtitle">Jump directly to common logistics workflows</p>
+              </div>
+              <div class="card-body shadcn-card-body">
+                <div class="quick-grid">
+                  {% if "add_waybill"|is_logged_user_has_perm:request %}
+                  <a href="{% url 'logistics:add_waybill' %}" class="quick-action"><i class="ri-file-add-line"></i> New Waybill</a>
+                  {% endif %}
+                  {% if "manage_transport_out__search"|is_logged_user_has_perm:request %}
+                  <a href="{% url 'logistics:manage_transport_out' %}" class="quick-action"><i class="ri-truck-line"></i> Dispatch Out</a>
+                  {% endif %}
+                  {% if "manage_arrival"|is_logged_user_has_perm:request %}
+                  <a href="{% url 'logistics:manage_arrival' %}" class="quick-action"><i class="ri-map-pin-time-line"></i> Confirm Arrival</a>
+                  {% endif %}
+                  {% if "manage_sign_for"|is_logged_user_has_perm:request %}
+                  <a href="{% url 'logistics:manage_sign_for' %}" class="quick-action"><i class="ri-inbox-archive-line"></i> Customer Sign-For</a>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {{ waybill_num_this_week | json_script:"waybill_num_this_week_data" }}
+  {{ waybill_num_last_week | json_script:"waybill_num_last_week_data" }}
+  {{ waybill_fee_this_week | json_script:"waybill_fee_this_week_data" }}
+  {{ waybill_fee_last_week | json_script:"waybill_fee_last_week_data" }}
+  {{ weekdays              | json_script:"weekdays_data" }}
+
+  <script>
 $(function() {
-  'use strict'
+  'use strict';
 
-  const ticksStyle = {
-    fontColor: "#64748b",
-    fontFamily: "Inter, sans-serif",
-    fontStyle: "500",
-    fontSize: 11
-  };
+  var labels = JSON.parse($('#weekdays_data').text());
+  var numThisWeek = JSON.parse($('#waybill_num_this_week_data').text());
+  var numLastWeek = JSON.parse($('#waybill_num_last_week_data').text());
+  var feeThisWeek = JSON.parse($('#waybill_fee_this_week_data').text());
+  var feeLastWeek = JSON.parse($('#waybill_fee_last_week_data').text());
 
-  const mode = "index";
-  const intersect = false;
+  var overviewChart = null;
+  var numTrendChart = null;
+  var feeTrendChart = null;
+  var currentMetric = 'fee';
 
-  function buildChart(canvasSelector, labels, currentData, prevData, colorHex, fillRgba, suggestedMax) {
-    new Chart($(canvasSelector), {
+  function getThemeColors() {
+    var isDark = document.documentElement.classList.contains('dark');
+    return {
+      tick: isDark ? '#94a3b8' : '#64748b',
+      grid: isDark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(15, 23, 42, 0.06)',
+      primary: isDark ? '#f8fafc' : '#0f172a',
+      primaryFill: isDark ? 'rgba(248, 250, 252, 0.12)' : 'rgba(15, 23, 42, 0.06)',
+      accent: isDark ? '#38bdf8' : '#0284c7',
+      accentFill: isDark ? 'rgba(56, 189, 248, 0.14)' : 'rgba(2, 132, 199, 0.08)',
+      mutedLine: isDark ? '#475569' : '#cbd5e1',
+      tooltipBg: isDark ? '#0f172a' : '#ffffff',
+      tooltipBorder: isDark ? 'rgba(255, 255, 255, 0.14)' : '#e2e8f0',
+      tooltipText: isDark ? '#f8fafc' : '#0f172a',
+    };
+  }
+
+  function buildTooltipConfig(c, labelFn) {
+    return {
+      backgroundColor: c.tooltipBg,
+      titleFontColor: c.tooltipText,
+      bodyFontColor: c.tick,
+      borderColor: c.tooltipBorder,
+      borderWidth: 1,
+      cornerRadius: 8,
+      xPadding: 10,
+      yPadding: 8,
+      displayColors: false,
+      callbacks: labelFn ? { label: labelFn } : {}
+    };
+  }
+
+  function renderOverviewChart(metric) {
+    currentMetric = metric;
+    var c = getThemeColors();
+    var isFee = metric === 'fee';
+    var dataset = isFee ? feeThisWeek : numThisWeek;
+    if (overviewChart) overviewChart.destroy();
+    overviewChart = new Chart($('#overview-bar-chart'), {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [{
+          data: dataset,
+          backgroundColor: c.primary,
+          hoverBackgroundColor: c.accent
+        }]
+      },
+      options: {
+        maintainAspectRatio: false,
+        legend: { display: false },
+        tooltips: buildTooltipConfig(c, function(item) {
+          return isFee ? ('$' + item.yLabel) : (item.yLabel + ' waybills');
+        }),
+        scales: {
+          yAxes: [{
+            gridLines: {
+              display: true,
+              drawBorder: false,
+              color: c.grid,
+              zeroLineColor: c.grid
+            },
+            ticks: {
+              beginAtZero: true,
+              maxTicksLimit: 5,
+              fontColor: c.tick,
+              fontFamily: 'Inter, sans-serif',
+              fontSize: 12,
+              padding: 8,
+              callback: function(value) {
+                return isFee ? ('$' + value) : value;
+              }
+            }
+          }],
+          xAxes: [{
+            barPercentage: 0.5,
+            categoryPercentage: 0.72,
+            gridLines: { display: false, drawBorder: false },
+            ticks: {
+              fontColor: c.tick,
+              fontFamily: 'Inter, sans-serif',
+              fontSize: 12,
+              padding: 6
+            }
+          }]
+        }
+      }
+    });
+  }
+
+  function buildLineChart(existing, canvasSelector, currentData, prevData, colorHex, fillRgba, suggestedMax) {
+    var c = getThemeColors();
+    if (existing) existing.destroy();
+    return new Chart($(canvasSelector), {
+      type: 'line',
       data: {
         labels: labels,
         datasets: [
           {
-            type: 'line',
+            label: 'This Week',
             data: currentData,
             backgroundColor: fillRgba,
             borderColor: colorHex,
-            borderWidth: 2.5,
+            borderWidth: 2,
             pointRadius: 3,
             pointHoverRadius: 5,
             pointBorderColor: '#ffffff',
@@ -241,15 +457,14 @@ $(function() {
             fill: true
           },
           {
-            type: 'line',
+            label: 'Last Week',
             data: prevData,
             backgroundColor: 'transparent',
-            borderColor: '#cbd5e1',
+            borderColor: c.mutedLine,
             borderWidth: 2,
             borderDash: [4, 4],
             pointRadius: 0,
             pointHoverRadius: 4,
-            pointBackgroundColor: '#94a3b8',
             lineTension: 0.35,
             fill: false
           }
@@ -257,52 +472,85 @@ $(function() {
       },
       options: {
         maintainAspectRatio: false,
-        tooltips: { mode: mode, intersect: intersect },
-        hover: { mode: mode, intersect: intersect },
+        tooltips: $.extend({ mode: 'index', intersect: false }, buildTooltipConfig(c, function(item, data) {
+          return data.datasets[item.datasetIndex].label + ': ' + item.yLabel;
+        })),
+        hover: { mode: 'index', intersect: false },
         legend: { display: false },
         scales: {
           yAxes: [{
-            gridLines: {
-              display: true,
-              lineWidth: 1,
-              color: 'rgba(15, 31, 58, 0.06)',
-              zeroLineColor: 'rgba(15, 31, 58, 0.08)'
-            },
-            ticks: $.extend({
+            gridLines: { display: true, lineWidth: 1, color: c.grid, zeroLineColor: c.grid, drawBorder: false },
+            ticks: {
               beginAtZero: true,
-              suggestedMax: suggestedMax
-            }, ticksStyle)
+              maxTicksLimit: 5,
+              suggestedMax: suggestedMax,
+              fontColor: c.tick,
+              fontFamily: 'Inter, sans-serif',
+              fontSize: 11,
+              padding: 8
+            }
           }],
           xAxes: [{
-            display: true,
-            gridLines: { display: false },
-            ticks: ticksStyle
+            gridLines: { display: false, drawBorder: false },
+            ticks: {
+              fontColor: c.tick,
+              fontFamily: 'Inter, sans-serif',
+              fontSize: 11,
+              padding: 6
+            }
           }]
         }
       }
     });
   }
 
-  const labels = JSON.parse($('#weekdays_data').text());
-  buildChart(
-    '#waybill-num-chart',
-    labels,
-    JSON.parse($('#waybill_num_this_week_data').text()),
-    JSON.parse($('#waybill_num_last_week_data').text()),
-    '#2563eb',
-    'rgba(37, 99, 235, 0.08)',
-    {{ waybill_num_this_week | add:waybill_num_last_week | max }}
-  );
+  function renderTrendCharts() {
+    var c = getThemeColors();
+    numTrendChart = buildLineChart(
+      numTrendChart, '#waybill-num-chart', numThisWeek, numLastWeek,
+      c.primary, c.primaryFill, Math.max(0, ...numThisWeek, ...numLastWeek)
+    );
+    feeTrendChart = buildLineChart(
+      feeTrendChart, '#waybill-fee-chart', feeThisWeek, feeLastWeek,
+      c.accent, c.accentFill, Math.max(0, ...feeThisWeek, ...feeLastWeek)
+    );
+  }
 
-  buildChart(
-    '#waybill-fee-chart',
-    labels,
-    JSON.parse($('#waybill_fee_this_week_data').text()),
-    JSON.parse($('#waybill_fee_last_week_data').text()),
-    '#06b6d4',
-    'rgba(6, 182, 212, 0.08)',
-    {{ waybill_fee_this_week | add:waybill_fee_last_week | max }}
-  );
-})
-            </script>
-          {% endblock %}
+  renderOverviewChart('fee');
+  renderTrendCharts();
+
+  $('[data-overview-metric]').on('click', function() {
+    $('[data-overview-metric]').removeClass('active');
+    $(this).addClass('active');
+    renderOverviewChart($(this).data('overview-metric'));
+  });
+
+  $(document).on('pravah:theme-changed', function() {
+    renderOverviewChart(currentMetric);
+    renderTrendCharts();
+  });
+
+  /* ---- Counter-up animation for KPI numbers ---- */
+  function animateCounter($el) {
+    var target = parseInt($el.data('target'), 10) || 0;
+    if (target === 0) return;
+    var duration = 650;
+    var start = performance.now();
+    function step(now) {
+      var progress = Math.min((now - start) / duration, 1);
+      var eased = 1 - Math.pow(1 - progress, 3);
+      $el.text(Math.round(eased * target));
+      if (progress < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+  $('.counter[data-target]').each(function() {
+    animateCounter($(this));
+  });
+
+  $('.simple-bar-fill[data-pct]').each(function() {
+    $(this).css('width', ($(this).data('pct') || 0) + '%');
+  });
+});
+  </script>
+{% endblock %}

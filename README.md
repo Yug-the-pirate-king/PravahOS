@@ -126,9 +126,8 @@ A practice project written in my spare time a few years ago.
 
 ## Preview
 
-![](screenshots/P0.jpg)
-![](screenshots/P1.jpg)
-![](screenshots/P2.jpg)
-![](screenshots/P3.jpg)
-![](screenshots/P4.jpg)
-![](screenshots/P5.jpg)
+![](screenshots/P0.png)
+![](screenshots/P1.png)
+![](screenshots/P2.png)
+![](screenshots/P3.png)
+![](screenshots/P4.png)
