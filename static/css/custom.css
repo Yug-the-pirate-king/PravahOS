@@ -6,20 +6,20 @@
 :root {
   /* Shadcn-Admin Core Tokens */
   --radius-base: 0.625rem;
-  --background: #ffffff;
+  --background: #f7f9fc;
   --foreground: #0f172a;
   --card: #ffffff;
   --card-foreground: #0f172a;
   --popover: #ffffff;
   --popover-foreground: #0f172a;
-  --primary: #0f172a;
-  --primary-foreground: #f8fafc;
-  --secondary: #f1f5f9;
+  --primary: #0f766e;
+  --primary-foreground: #ffffff;
+  --secondary: #ecfdf9;
   --secondary-foreground: #0f172a;
   --muted-bg: #f1f5f9;
   --muted: #64748b;
   --muted-foreground: #64748b;
-  --accent: #f1f5f9;
+  --accent: #e6f7f4;
   --accent-foreground: #0f172a;
   --destructive: #ef4444;
   --border: #e2e8f0;
@@ -30,23 +30,23 @@
   --sidebar: #fafafa;
   --sidebar-foreground: #0f172a;
   --sidebar-muted: #64748b;
-  --sidebar-primary: #0f172a;
-  --sidebar-primary-foreground: #f8fafc;
-  --sidebar-accent: #f1f5f9;
+  --sidebar-primary: #0f766e;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e6f7f4;
   --sidebar-accent-foreground: #0f172a;
   --sidebar-border: #e2e8f0;
 
   /* Brand & Neutrals mapped to Shadcn palette */
-  --brand-50: #f1f5f9;
-  --brand-100: #e2e8f0;
-  --brand-200: #cbd5e1;
-  --brand-300: #94a3b8;
-  --brand-400: #475569;
-  --brand-500: #0f172a;
-  --brand-600: #1e293b;
-  --brand-700: #020617;
-  --cyan-400: #38bdf8;
-  --cyan-500: #0284c7;
+  --brand-50: #f0fdfa;
+  --brand-100: #ccfbf1;
+  --brand-200: #99f6e4;
+  --brand-300: #5eead4;
+  --brand-400: #2dd4bf;
+  --brand-500: #0f766e;
+  --brand-600: #0d9488;
+  --brand-700: #115e59;
+  --cyan-400: #2dd4bf;
+  --cyan-500: #0f766e;
   --navy-950: #020617;
   --navy-900: #0f172a;
   --navy-800: #1e293b;
@@ -59,7 +59,7 @@
   --line-strong: #cbd5e1;
   --surface: var(--card);
   --surface-2: #f8fafc;
-  --bg: #ffffff;
+  --bg: #f7f9fc;
 
   /* Semantic */
   --success: #0ea472;
@@ -118,20 +118,20 @@
 }
 
 html.dark {
-  --background: #020817;
+  --background: #071411;
   --foreground: #f8fafc;
-  --card: #0b1120;
+  --card: #0d1b18;
   --card-foreground: #f8fafc;
-  --popover: #0f172a;
+  --popover: #10231e;
   --popover-foreground: #f8fafc;
-  --primary: #f8fafc;
-  --primary-foreground: #0f172a;
+  --primary: #5eead4;
+  --primary-foreground: #042f2e;
   --secondary: #1e293b;
   --secondary-foreground: #f8fafc;
   --muted-bg: #1e293b;
   --muted: #94a3b8;
   --muted-foreground: #94a3b8;
-  --accent: #1e293b;
+  --accent: #12352e;
   --accent-foreground: #f8fafc;
   --destructive: #f87171;
   --border: rgba(255, 255, 255, 0.1);
@@ -141,18 +141,20 @@ html.dark {
   --sidebar: #090e1a;
   --sidebar-foreground: #f8fafc;
   --sidebar-muted: #94a3b8;
-  --sidebar-primary: #f8fafc;
-  --sidebar-primary-foreground: #0f172a;
-  --sidebar-accent: #1e293b;
+  --sidebar-primary: #5eead4;
+  --sidebar-primary-foreground: #042f2e;
+  --sidebar-accent: #12352e;
   --sidebar-accent-foreground: #f8fafc;
   --sidebar-border: rgba(255, 255, 255, 0.08);
 
-  --brand-50: #1e293b;
-  --brand-100: #334155;
-  --brand-200: #475569;
-  --brand-500: #f8fafc;
-  --brand-600: #e2e8f0;
-  --brand-700: #ffffff;
+  --brand-50: #12352e;
+  --brand-100: #134e4a;
+  --brand-200: #0f766e;
+  --brand-300: #14b8a6;
+  --brand-400: #2dd4bf;
+  --brand-500: #5eead4;
+  --brand-600: #99f6e4;
+  --brand-700: #ccfbf1;
 
   --ink: #f8fafc;
   --text: #e2e8f0;
@@ -161,7 +163,7 @@ html.dark {
   --line-strong: rgba(255, 255, 255, 0.16);
   --surface: #0b1120;
   --surface-2: #111827;
-  --bg: #020817;
+  --bg: #071411;
   --slate-bg: #1e293b;
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.35);
   --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.45);
@@ -2389,6 +2391,299 @@ td.dataTables_empty {
   }
 }
 
+/* Forms, tables, dialogs, and dashboard details */
+.shadcn-shell .form-text,
+.shadcn-shell .help-block {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--muted-foreground);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.shadcn-shell fieldset {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.shadcn-shell legend {
+  width: auto;
+  padding: 0 0.4rem;
+  color: var(--foreground);
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.shadcn-shell .form-control[aria-invalid="true"],
+.shadcn-shell select[aria-invalid="true"] {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+}
+
+.shadcn-shell .form-control::placeholder,
+.shadcn-shell textarea::placeholder {
+  opacity: 0.78;
+}
+
+.shadcn-shell .form-control:disabled,
+.shadcn-shell .custom-select:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.shadcn-shell .custom-control {
+  min-height: 1.5rem;
+  padding-top: 0.05rem;
+}
+
+.shadcn-shell .custom-control-input:focus ~ .custom-control-label::before {
+  box-shadow: var(--ring);
+}
+
+.shadcn-shell .custom-control-input:checked ~ .custom-control-label::before {
+  border-color: var(--brand-500);
+  background-color: var(--brand-500);
+}
+
+.shadcn-shell .table td code,
+.shadcn-shell .table td .text-monospace {
+  overflow-wrap: anywhere;
+  font-size: 0.8em;
+}
+
+.shadcn-shell .table td .btn {
+  min-height: 30px;
+  padding: 0.25rem 0.55rem;
+}
+
+.shadcn-shell .table td .btn + .btn {
+  margin-left: 0.25rem;
+}
+
+.shadcn-shell .table td input[type="checkbox"],
+.shadcn-shell .table th input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+  accent-color: var(--brand-500);
+}
+
+.shadcn-shell .dataTables_wrapper .dataTables_filter label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.shadcn-shell .dataTables_wrapper .dataTables_length label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.shadcn-shell .dataTables_wrapper .dataTables_info {
+  padding-top: 0.8rem;
+}
+
+.shadcn-shell .dataTables_wrapper .dataTables_empty {
+  padding: 2rem 1rem;
+  color: var(--muted-foreground);
+  text-align: center;
+}
+
+.shadcn-shell .dataTables_wrapper .dt-buttons .btn:focus-visible {
+  z-index: 2;
+  outline-offset: 1px;
+}
+
+.shadcn-shell .dataTables_wrapper .pagination {
+  gap: 3px;
+}
+
+.shadcn-shell .dataTables_wrapper .pagination .page-item.active .page-link {
+  border-color: var(--brand-500);
+  background-color: var(--brand-500);
+}
+
+.shadcn-shell .modal-header {
+  align-items: center;
+  border-bottom-color: var(--border);
+}
+
+.shadcn-shell .modal-title {
+  color: var(--foreground);
+  font-weight: 650;
+}
+
+.shadcn-shell .modal-body {
+  color: var(--text);
+  line-height: 1.6;
+}
+
+.shadcn-shell .modal-footer {
+  gap: 0.5rem;
+  border-top-color: var(--border);
+}
+
+.shadcn-shell .close {
+  color: var(--muted-foreground);
+  opacity: 0.8;
+}
+
+.shadcn-shell .close:hover {
+  color: var(--foreground);
+  opacity: 1;
+}
+
+.shadcn-shell .alert-heading {
+  margin-bottom: 0.35rem;
+  font-weight: 650;
+}
+
+.shadcn-shell .alert p:last-child {
+  margin-bottom: 0;
+}
+
+.shadcn-shell .breadcrumb {
+  gap: 0.25rem;
+  background: transparent;
+}
+
+.shadcn-shell .breadcrumb-item + .breadcrumb-item::before {
+  color: var(--muted-foreground);
+}
+
+.shadcn-shell .list-group-item {
+  border-color: var(--border);
+  background-color: var(--card);
+  color: var(--text);
+}
+
+.shadcn-shell .list-group-item-action:hover,
+.shadcn-shell .list-group-item-action:focus {
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.shadcn-shell .page-heading-actions .btn i,
+.shadcn-shell .page-heading-actions .btn .fa,
+.shadcn-shell .page-heading-actions .btn .ri {
+  margin-right: 0.25rem;
+}
+
+.shadcn-shell .main-footer .footer-note {
+  color: var(--muted-foreground);
+}
+
+.shadcn-shell .shadcn-sidebar .sidebar-scroll {
+  overscroll-behavior: contain;
+}
+
+.shadcn-shell .cmd-list {
+  overscroll-behavior: contain;
+}
+
+.shadcn-shell .cmd-item {
+  min-height: 40px;
+}
+
+.shadcn-shell .cmd-item:focus-visible {
+  outline-offset: -2px;
+}
+
+.shadcn-shell .avatar-initials {
+  flex: 0 0 auto;
+  user-select: none;
+}
+
+.shadcn-shell .toast {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-lg);
+}
+
+.shadcn-shell .swal2-title {
+  color: var(--foreground);
+  font-size: 1.15rem;
+}
+
+.shadcn-shell .swal2-html-container {
+  color: var(--muted-foreground);
+  line-height: 1.55;
+}
+
+.shadcn-shell .shadcn-dashboard .chart-legend {
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.shadcn-shell .shadcn-dashboard .chart-meta {
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.shadcn-shell .shadcn-dashboard .simple-bar-bg {
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+.shadcn-shell .shadcn-dashboard .simple-bar-fill {
+  min-width: 2px;
+  border-radius: inherit;
+}
+
+.shadcn-shell .shadcn-dashboard .section-heading p {
+  max-width: 60ch;
+  line-height: 1.5;
+}
+
+.shadcn-shell .shadcn-dashboard .quick-action i {
+  flex: 0 0 auto;
+}
+
+.shadcn-shell .shadcn-dashboard .recent-info {
+  min-width: 0;
+}
+
+.shadcn-shell .shadcn-dashboard .recent-sub {
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.shadcn-shell .shadcn-dashboard .recent-amount {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.shadcn-shell .shadcn-dashboard .chart-total strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.shadcn-shell .shadcn-dashboard .shadcn-period-pill {
+  min-height: 30px;
+  white-space: nowrap;
+}
+
+@media (max-width: 767.98px) {
+  .shadcn-shell fieldset {
+    padding: 0.75rem;
+  }
+
+  .shadcn-shell .dataTables_wrapper .dataTables_filter label {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .shadcn-shell .dataTables_wrapper .dataTables_filter input {
+    max-width: 65%;
+  }
+
+  .shadcn-shell .modal-footer .btn {
+    flex: 1 1 auto;
+  }
+}
+
 /* --------------------------------------------------------------------------
    Print
    -------------------------------------------------------------------------- */
@@ -3403,4 +3698,478 @@ html.dark .ms-drop {
   background: var(--popover);
   border-color: var(--border);
   color: var(--popover-foreground);
+}
+
+/* Workspace-wide interaction and responsive refinements */
+:root {
+  color-scheme: light;
+  --radius-base: 0.75rem;
+  --ring-color: #0f766e;
+  --ring: 0 0 0 3px rgba(15, 118, 110, 0.18);
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+  --shadow-lg: 0 18px 40px -18px rgba(15, 23, 42, 0.22);
+}
+
+html.dark {
+  color-scheme: dark;
+  --ring-color: #5eead4;
+  --ring: 0 0 0 3px rgba(94, 234, 212, 0.2);
+}
+
+body {
+  min-width: 320px;
+  background-image: radial-gradient(ellipse at 75% -15%, rgba(20, 184, 166, 0.06), transparent 38%);
+}
+
+button,
+input,
+select,
+textarea,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+a,
+button,
+.form-control,
+.custom-select,
+.select2-container--bootstrap4 .select2-selection {
+  transition-duration: 160ms;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid rgba(15, 118, 110, 0.34);
+  outline-offset: 2px;
+}
+
+html.dark button:focus-visible,
+html.dark a:focus-visible,
+html.dark input:focus-visible,
+html.dark select:focus-visible,
+html.dark textarea:focus-visible,
+html.dark [tabindex]:focus-visible {
+  outline-color: rgba(94, 234, 212, 0.55);
+}
+
+.shadcn-shell .main-sidebar {
+  box-shadow: 1px 0 0 var(--sidebar-border);
+}
+
+.shadcn-shell .brand-link {
+  min-height: 68px;
+}
+
+.shadcn-shell .brand-mark {
+  box-shadow: 0 5px 14px rgba(15, 118, 110, 0.22);
+}
+
+.shadcn-shell .nav-sidebar .nav-link {
+  min-height: 40px;
+  margin: 2px 8px;
+}
+
+.shadcn-shell .nav-sidebar .nav-link .nav-icon {
+  width: 1.45rem;
+  text-align: center;
+}
+
+.shadcn-shell .nav-sidebar .nav-link.active {
+  box-shadow: inset 3px 0 0 var(--brand-500);
+}
+
+.shadcn-shell .nav-sidebar .nav-link:focus-visible {
+  outline-offset: -2px;
+}
+
+.shadcn-shell .sidebar-group-label {
+  letter-spacing: 0.09em;
+}
+
+.shadcn-shell .sidebar-user-footer {
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+.shadcn-shell .main-header.navbar {
+  min-height: 60px;
+  backdrop-filter: saturate(180%) blur(14px);
+}
+
+.shadcn-shell .header-right-group {
+  gap: 4px;
+}
+
+.shadcn-shell .cmd-trigger-btn {
+  min-height: 36px;
+}
+
+.shadcn-shell .cmd-trigger-btn:focus-visible,
+.shadcn-shell .icon-circle-btn:focus-visible,
+.shadcn-shell .shadcn-sidebar-trigger:focus-visible {
+  outline-offset: 1px;
+}
+
+.shadcn-shell .shadcn-dropdown-menu {
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+}
+
+.shadcn-shell .dropdown-item {
+  min-height: 38px;
+}
+
+.shadcn-shell .content-wrapper {
+  background-color: transparent;
+}
+
+.shadcn-shell .content-header {
+  padding-top: 1.35rem;
+  padding-bottom: 0.85rem;
+}
+
+.shadcn-shell .page-heading {
+  gap: 1rem;
+}
+
+.shadcn-shell .page-heading h1 {
+  line-height: 1.2;
+}
+
+.shadcn-shell .page-subtitle {
+  max-width: 68ch;
+}
+
+.shadcn-shell .page-breadcrumb {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.shadcn-shell .page-breadcrumb a:hover {
+  color: var(--brand-600);
+}
+
+.shadcn-shell .content .container-fluid > .card.page-card {
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+}
+
+.shadcn-shell .card,
+.shadcn-dashboard .shadcn-card {
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.shadcn-shell .card-header,
+.shadcn-dashboard .shadcn-card-header {
+  border-bottom-color: var(--border);
+}
+
+.shadcn-shell .card-title,
+.shadcn-dashboard .card-title {
+  letter-spacing: -0.015em;
+}
+
+.shadcn-shell .btn {
+  min-height: 36px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.shadcn-shell .btn-sm {
+  min-height: 32px;
+}
+
+.shadcn-shell .btn-primary {
+  box-shadow: 0 2px 5px rgba(15, 118, 110, 0.16);
+}
+
+.shadcn-shell .btn-primary:hover {
+  box-shadow: 0 5px 12px rgba(15, 118, 110, 0.2);
+  transform: translateY(-1px);
+}
+
+.shadcn-shell .btn-outline-primary:hover {
+  color: var(--primary-foreground);
+}
+
+.shadcn-shell .form-group > label,
+.shadcn-shell .form-group label:not(.custom-control-label) {
+  margin-bottom: 0.4rem;
+  font-weight: 600;
+}
+
+.shadcn-shell .form-control,
+.shadcn-shell .custom-select,
+.shadcn-shell .select2-container--bootstrap4 .select2-selection {
+  min-height: 40px;
+  border-radius: 8px;
+}
+
+.shadcn-shell textarea.form-control {
+  min-height: 104px;
+}
+
+.shadcn-shell .form-control:focus,
+.shadcn-shell .custom-select:focus {
+  border-color: var(--brand-500);
+  box-shadow: var(--ring);
+}
+
+.shadcn-shell .form-control.is-invalid:focus,
+.shadcn-shell .form-control.is-valid:focus {
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
+}
+
+.shadcn-shell .invalid-feedback,
+.shadcn-shell .valid-feedback {
+  margin-top: 0.35rem;
+}
+
+.shadcn-shell .input-group-text {
+  border-radius: 8px;
+}
+
+.shadcn-shell .custom-control-label {
+  line-height: 1.5;
+}
+
+.shadcn-shell .table-responsive,
+.shadcn-shell .dataTables_wrapper {
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.shadcn-shell .table {
+  margin-bottom: 0;
+}
+
+.shadcn-shell .table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  font-size: 0.72rem;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+
+.shadcn-shell .table td,
+.shadcn-shell .table th {
+  vertical-align: middle;
+}
+
+.shadcn-shell .table tbody tr {
+  transition: background-color 140ms ease;
+}
+
+.shadcn-shell .table-hover tbody tr:hover {
+  background-color: rgba(20, 184, 166, 0.055);
+}
+
+.shadcn-shell .dataTables_wrapper .dataTables_filter input,
+.shadcn-shell .dataTables_wrapper .dataTables_length select {
+  min-height: 36px;
+  border-radius: 8px;
+}
+
+.shadcn-shell .dataTables_wrapper .pagination .page-link {
+  min-width: 34px;
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.shadcn-shell .badge {
+  border-radius: 999px;
+  padding: 0.36em 0.68em;
+  font-weight: 600;
+}
+
+.shadcn-shell .alert,
+.shadcn-shell .callout {
+  border-radius: 10px;
+}
+
+.shadcn-shell .modal-content,
+.shadcn-shell .swal2-popup {
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
+}
+
+.shadcn-shell .cmd-modal .cmd-content {
+  border-radius: 14px;
+}
+
+.shadcn-dashboard .shadcn-tabs-list {
+  gap: 4px;
+}
+
+.shadcn-dashboard .shadcn-tabs-list .nav-link {
+  border-radius: 8px;
+}
+
+.shadcn-dashboard .shadcn-kpi-card {
+  min-height: 142px;
+  border-radius: 12px;
+}
+
+.shadcn-dashboard .shadcn-kpi-card:focus-visible,
+.shadcn-dashboard .shadcn-queue-card:focus-visible,
+.shadcn-dashboard .recent-list-item:focus-visible {
+  outline-offset: 3px;
+}
+
+.shadcn-dashboard .shadcn-kpi-value,
+.shadcn-dashboard .queue-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.shadcn-dashboard .shadcn-kpi-icon {
+  color: var(--brand-600);
+}
+
+.shadcn-dashboard .shadcn-queue-card {
+  min-height: 82px;
+  border-radius: 12px;
+}
+
+.shadcn-dashboard .recent-list-item {
+  min-height: 62px;
+}
+
+.shadcn-dashboard .recent-avatar {
+  flex: 0 0 38px;
+}
+
+.shadcn-dashboard .chart-canvas-wrap,
+.shadcn-dashboard .shadcn-chart-wrap {
+  min-width: 0;
+}
+
+.shadcn-dashboard .quick-action {
+  min-height: 44px;
+  border-radius: 9px;
+}
+
+.shadcn-shell .select2-container--bootstrap4 .select2-selection--single {
+  display: flex;
+  align-items: center;
+}
+
+.shadcn-shell .select2-container--bootstrap4 .select2-selection--single .select2-selection__arrow {
+  top: 7px;
+}
+
+.shadcn-shell .select2-container--bootstrap4 .select2-results__option {
+  padding: 0.55rem 0.75rem;
+}
+
+.shadcn-shell .custom-file-label {
+  min-height: 40px;
+  border-radius: 8px;
+}
+
+.shadcn-shell .custom-file-label::after {
+  min-height: 38px;
+}
+
+.shadcn-shell .progress {
+  overflow: hidden;
+  border-radius: 999px;
+}
+
+.shadcn-shell .dropdown-menu {
+  border-color: var(--border);
+}
+
+.shadcn-shell .dropdown-item:focus-visible {
+  outline-offset: -2px;
+}
+
+.shadcn-shell .page-heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.shadcn-shell .main-footer {
+  border-top-color: var(--border);
+}
+
+@media (max-width: 991.98px) {
+  .shadcn-shell .content-header {
+    padding-top: 1rem;
+  }
+
+  .shadcn-shell .page-heading {
+    align-items: flex-start;
+  }
+
+  .shadcn-shell .page-heading-actions {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .shadcn-shell .page-heading {
+    flex-direction: column;
+  }
+
+  .shadcn-shell .page-heading-actions {
+    width: 100%;
+  }
+
+  .shadcn-shell .page-heading-actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .shadcn-shell .content .container-fluid > .card.page-card {
+    padding: 0.75rem !important;
+  }
+
+  .shadcn-shell .table thead th {
+    white-space: nowrap;
+  }
+
+  .shadcn-shell .header-right-group {
+    gap: 0;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .shadcn-shell .content {
+    padding: 0.5rem;
+  }
+
+  .shadcn-shell .content-header {
+    padding-right: 0.75rem;
+    padding-left: 0.75rem;
+  }
+
+  .shadcn-shell .page-heading h1 {
+    font-size: 1.4rem;
+  }
+
+  .shadcn-shell .main-footer {
+    padding-right: 0.75rem;
+    padding-left: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
