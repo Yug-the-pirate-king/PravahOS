@@ -154,7 +154,8 @@ def is_logged_user_is_admin(request):
 @register.simple_tag()
 def get_company_name():
     """ Get company name """
-    return get_global_settings().company_name
+    global_settings = get_global_settings()
+    return global_settings.company_name if global_settings else "PravahOS"
 
 @register.inclusion_tag('logistics/_inclusions/_message.html')
 def show_message(message):
