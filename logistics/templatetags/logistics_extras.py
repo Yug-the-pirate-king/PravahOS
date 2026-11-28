@@ -76,7 +76,7 @@ def get_sidebar_menu_items():
         ),
         _MenuItem(
             name="Finance",
-            icon="fas fa-yen-sign",
+            icon="fas fa-dollar-sign",
             children=(
                 _MenuItem(
                     "Department Payments", reverse("logistics:manage_department_payment"),
