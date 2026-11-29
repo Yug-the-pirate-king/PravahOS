@@ -1,6 +1,6 @@
 {% extends "courier/base.html" %}
 {% block title %}Cost, COD &amp; Profitability | {{ app_name }}{% endblock %}
-{% block content %}
+{% block courier_content %}
 <div class="card">
   <h1>Cost, COD &amp; Waybill Profitability</h1>
   <div id="fin-summary" class="alert alert-ok">Loading...</div>
@@ -20,7 +20,7 @@
   <div id="pnl-table" class="table-wrap">Loading...</div>
 </div>
 {% endblock %}
-{% block scripts %}
+{% block courier_scripts %}
 <script>
 async function recCod(wb, action) {
   await window.apiJson("/api/v1/finance/cod/reconcile", { method: "POST", body: JSON.stringify({ waybill_number: wb, action }) });

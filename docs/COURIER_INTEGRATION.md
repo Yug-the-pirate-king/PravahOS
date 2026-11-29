@@ -1,6 +1,6 @@
 # Courier and workspace integration
 
-The courier module shares Django accounts and workspace shipments. Existing workspace users can open **Courier booking**, **Courier hub & scans**, and **Courier COD** from the navigation. Existing mobile usernames remain valid at `/mobile-login`; the first password login links the actor to a dedicated Django account. Accounts are never linked by matching names or phone numbers. Staff-created workspace users get an operations role; ordinary workspace users get a sender role. Drivers retain their assigned courier role.
+The courier module shares Django accounts, workspace navigation and shipment records. Courier and freight booking use grouped forms and a shipment summary; courier pricing updates when route, weight or payment details change. Existing workspace users can open **Courier booking**, **Courier hub & scans**, and **Courier COD** from the navigation. Existing mobile usernames remain valid at `/mobile-login`; the first password login links the actor to a dedicated Django account. Accounts are never linked by matching names or phone numbers. Staff-created workspace users get an operations role; ordinary workspace users get a sender role. Drivers retain their assigned courier role.
 
 ## Upgrade an existing database
 

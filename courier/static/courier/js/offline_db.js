@@ -1,6 +1,6 @@
 /* IndexedDB Offline Queue for Driver confirmations, photos, and signatures */
 // Keep pending actions isolated by authenticated actor, never replay as another user.
-const ACTOR_ID = document.body.dataset.actorId;
+const ACTOR_ID = document.querySelector("[data-actor-id]")?.dataset.actorId;
 const DB_NAME = 'pravah_courier_offline_' + (ACTOR_ID || 'signed_out');
 const STORE = "pending_actions";
 

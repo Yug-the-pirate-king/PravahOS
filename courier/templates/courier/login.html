@@ -1,6 +1,6 @@
 {% extends "courier/base.html" %}
 {% block title %}PravahOS — Mobile Portal{% endblock %}
-{% block content %}
+{% block courier_content %}
 <div class="card">
   <h1>Sign In (Persistent Phone Session)</h1>
   <p class="muted">Once logged in on a phone, native camera QR scans open straight into your role's action buttons.</p>
@@ -52,7 +52,7 @@
   </div>
 </div>
 {% endblock %}
-{% block scripts %}
+{% block courier_scripts %}
 <script>
 async function doLogin() {
   const msg = document.getElementById("login-msg");

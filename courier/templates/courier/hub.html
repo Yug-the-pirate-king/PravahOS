@@ -1,6 +1,6 @@
 {% extends "courier/base.html" %}
 {% block title %}Hub Operations | {{ app_name }}{% endblock %}
-{% block content %}
+{% block courier_content %}
 <div class="card">
   <h1 data-i18n="hub_ops">Hub Operations &amp; Bulk Scan</h1>
   <p class="muted">Use a Bluetooth/USB keyboard-wedge barcode scanner (Enter after each scan), native phone camera, or optional HTTPS camera.</p>
@@ -43,7 +43,7 @@
   <div id="hub-manifests" style="margin-top:10px">Loading...</div>
 </div>
 {% endblock %}
-{% block scripts %}
+{% block courier_scripts %}
 <script src="/static/courier/js/scanner.js"></script>
 <script>
 let scannedQueue = [];

@@ -217,3 +217,11 @@ class CourierWorkspaceIntegrationTests(TestCase):
         response=self.post(admin,'/api/v1/finance/manifests/allocate-cost',{'manifest_code':'MF-BOM-DEL-01','total_linehaul_cost':'100'})
         self.assertEqual(response.status_code,400)
         self.assertEqual(Cost.objects.count(),count)
+    def test_demo_switch_remains_usable_after_accounts_are_integrated(self):
+        call_command('integrate_courier',verbosity=0)
+        client=Client()
+        response=self.post(client,'/api/v1/auth/demo-switch',{'username':'sender_meera'})
+        self.assertEqual(response.status_code,200,response.content)
+        self.assertEqual(client.get('/').status_code,200)
+        self.assertEqual(client.get('/book').status_code,200)
+        self.assertEqual(self.post(client,'/api/v1/auth/demo-switch',{'username':'workspace_12345'}).status_code,404)

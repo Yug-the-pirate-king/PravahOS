@@ -65,7 +65,7 @@ def booking(request):
             record(s, request.user, "Booking requested")
         messages.success(request, f"Booking {s.reference} created.")
         return redirect("workspace:detail", pk=s.pk)
-    return render(request, "workspace/form.html", {"page": "New booking", "form": form, "description": "Create one shipment record for operations, finance and your customer."})
+    return render(request, "workspace/booking.html", {"page": "New shipment", "form": form, "booking_customer": customer})
 
 
 @login_required

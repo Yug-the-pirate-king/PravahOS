@@ -105,6 +105,14 @@ These images show the app running locally on **29 November 2026**. Shipment and 
 
 [Screenshot capture notes](screenshots/README.md)
 
+### Connected courier booking
+
+Courier and freight booking use the same workspace layout, with grouped fields, live summaries and layouts that adapt to phones.
+
+![PravahOS courier booking with grouped contact details and a live freight summary](screenshots/pravahos-courier-booking.png)
+
+[Freight booking preview](screenshots/pravahos-freight-booking.png) · [Phone booking preview](screenshots/pravahos-courier-mobile.png)
+
 ## How the workflows connect
 
 ```text

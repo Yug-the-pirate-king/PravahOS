@@ -16,6 +16,8 @@ from courier.workspace_bridge import can_access
 def _ctx(request, actor):
     return {
         "app_name": "PravahOS",
+        "page": {'/book':'Courier booking', '/driver':'Driver tasks', '/hub':'Hub operations', '/finance':'Courier COD', '/exceptions':'Delivery exceptions', '/dashboard':'Courier overview', '/mobile-login':'Courier sign in', '/demo':'Demo console'}.get(request.path, 'Courier operations'),
+        "courier_path": request.path,
         "demo_mode": getattr(settings, "DEMO_MODE", True),
         "user": actor,
         "lang": actor.preferred_lang if actor else request.GET.get("lang", "en"),
@@ -35,7 +37,9 @@ def mobile_login_page(request):
 
 
 def book_page(request):
-    return render(request, "courier/book.html", _ctx(request, get_optional_actor(request)))
+    ctx = _ctx(request, get_optional_actor(request))
+    ctx['dimensions'] = [('b-length', 'Length', 20), ('b-width', 'Width', 15), ('b-height', 'Height', 10)]
+    return render(request, 'courier/book.html', ctx)
 
 
 def driver_page(request):

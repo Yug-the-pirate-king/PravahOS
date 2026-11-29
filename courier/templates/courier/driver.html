@@ -1,6 +1,6 @@
 {% extends "courier/base.html" %}
 {% block title %}Driver PWA | {{ app_name }}{% endblock %}
-{% block content %}
+{% block courier_content %}
 <div class="card">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
     <h1 data-i18n="driver_tasks">Driver Tasks</h1>
@@ -30,7 +30,7 @@
   <div id="drv-manifests">Loading...</div>
 </div>
 {% endblock %}
-{% block scripts %}
+{% block courier_scripts %}
 <script src="/static/courier/js/scanner.js"></script>
 <script>
 let stopCam = null;

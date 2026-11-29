@@ -1,6 +1,6 @@
 {% extends "courier/base.html" %}
 {% block title %}Local Demo Console | {{ app_name }}{% endblock %}
-{% block content %}
+{% block courier_content %}
 <div class="card">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
     <h1>Laptop Local Demo Console</h1>
@@ -26,7 +26,7 @@
   <div id="live-events" class="mono" style="font-size:0.78rem;max-height:280px;overflow:auto;background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px">Waiting for scans...</div>
 </div>
 {% endblock %}
-{% block scripts %}
+{% block courier_scripts %}
 <script>
 async function loadInbox() {
   const msgs = await window.apiJson("/api/v1/demo/inbox");

@@ -1,6 +1,6 @@
 {% extends "courier/base.html" %}
 {% block title %}KPIs &amp; Driver Scorecard | {{ app_name }}{% endblock %}
-{% block content %}
+{% block courier_content %}
 <div class="card">
   <h1>Operations KPIs &amp; Scorecard</h1>
   <div class="grid-2" id="kpi-cards">
@@ -19,7 +19,7 @@
   <div id="route-plan">Loading...</div>
 </div>
 {% endblock %}
-{% block scripts %}
+{% block courier_scripts %}
 <script>
 async function loadDashboard() {
   try {

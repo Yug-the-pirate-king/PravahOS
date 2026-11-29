@@ -267,9 +267,16 @@ def auth_demo_switch(request):
         return _err("Demo switcher disabled", 403)
     logout(request)
     body = _json_body(request)
-    actor = MobileActor.objects.filter(user__isnull=True, username=(body.get("username") or "").strip(), is_active=True).select_related("hub").first()
-    if not actor:
-        return _err("Demo user not found", 404)
+    actor = MobileActor.objects.filter(username=(body.get("username") or "").strip(),
+        username__in=['admin','hub_bom','hub_del','dispatcher','driver_raj','driver_amit','sender_meera'],
+        is_active=True).select_related('hub').first()
+    if not actor or not verify_password('demo123', actor.password_hash):
+        return _err('Demo user not found', 404)
+    from courier.workspace_bridge import provision_actor_user
+    demo_user = provision_actor_user(actor)
+    if not demo_user.is_active:
+        return _err('Demo account disabled', 403)
+    login(request, demo_user, backend='django.contrib.auth.backends.ModelBackend')
     token = create_access_token(actor)
     resp = JsonResponse({"access_token": token, "token_type": "bearer", "user": _actor_dict(actor)})
     resp.set_cookie(SESSION_COOKIE_NAME, token, httponly=True, secure=request.is_secure(), samesite="Lax", max_age=168 * 3600, path="/")

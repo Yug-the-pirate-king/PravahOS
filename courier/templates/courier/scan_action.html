@@ -1,6 +1,6 @@
 {% extends "courier/base.html" %}
 {% block title %}Scan Action {{ waybill.waybill_number }} | {{ app_name }}{% endblock %}
-{% block content %}
+{% block courier_content %}
 <div class="card">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
     <div>
@@ -110,7 +110,7 @@
   <a class="btn btn-outline" href="/api/v1/shipments/{{ waybill.waybill_number }}/label?fmt=pdf" target="_blank">Print 4x6 Thermal Label</a>
 </div>
 {% endblock %}
-{% block scripts %}
+{% block courier_scripts %}
 <script>
 const TOKEN = "{{ waybill.opaque_token }}";
 const WB = "{{ waybill.waybill_number }}";

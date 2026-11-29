@@ -1,49 +1,17 @@
-<!DOCTYPE html>
-<html lang="{{ lang|default:'en' }}">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f766e">
-  <title>{% block title %}{{ app_name }}{% endblock %}</title>
-  <link rel="manifest" href="/static/courier/manifest.webmanifest">
-  <link rel="stylesheet" href="/static/courier/css/app.css?v=2">
-  {% block head %}{% endblock %}
-</head>
-<body data-actor-id="{{ user.id|default:'' }}">
-  <header class="topbar">
-    <a class="brand" href="/">PravahOS</a>
-    <div class="topbar-tools">
-      <span id="offline-badge" class="pill-chip">Online</span>
-      <button type="button" class="pill-chip" onclick="toggleLargeText()" title="Large text accessibility">Aa+</button>
-      <button type="button" class="pill-chip" onclick="switchLanguage(localStorage.getItem('swiftscan_lang')==='hi'?'en':'hi')">EN/हिं</button>
-      {% if user %}
-        <span class="pill-chip">{{ user.full_name }} ({{ user.role }})</span>
-      {% else %}
-        <a class="pill-chip" href="/mobile-login" style="text-decoration:none;">Login</a>
-      {% endif %}
-    </div>
-  </header>
-  <nav class="nav-strip">
-    <a href="/">Workspace</a>
-    <a href="/book">Book</a>
-    <a href="/driver">Driver</a>
-    <a href="/hub">Hub Ops</a>
-    <a href="/exceptions">Exceptions</a>
-    <a href="/finance">Finance/COD</a>
-    <a href="/dashboard">KPIs</a>
-    {% if demo_mode %}
-      <a href="/demo">Demo Console</a>
-      <a href="/tms/">Desktop ERP</a>
-    {% endif %}
+{% extends 'workspace/base.html' %}{% load static %}
+{% block extra_head %}<link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="{% static 'courier/css/workspace.css' %}?v=1">{% block head %}{% endblock %}{% endblock %}
+{% block content %}
+<div class="courier-area" data-actor-id="{{ user.id|default:'' }}">
+  <div class="courier-toolbar"><span class="courier-label"><span class="live-indicator"></span> Courier operations</span><div class="courier-tools"><button class="button small" type="button" onclick="toggleLargeText()" aria-label="Toggle larger text">Aa</button><button class="button small" type="button" onclick="switchLanguage(localStorage.getItem('swiftscan_lang')==='hi'?'en':'hi')" aria-label="Switch English and Hindi">EN / हिं</button><span id="offline-badge" class="tag neutral" aria-live="polite">Online</span>{% if not user %}<a class="button small" href="/mobile-login">Sign in</a>{% endif %}</div></div>
+  <nav class="courier-nav" aria-label="Courier navigation">
+    <a href="/book" {% if courier_path == '/book' %}aria-current="page"{% endif %}>Book a parcel</a>
+    <a href="/driver" {% if courier_path == '/driver' %}aria-current="page"{% endif %}>Driver tasks</a>
+    {% if user.role != 'sender' %}<a href="/hub" {% if courier_path == '/hub' %}aria-current="page"{% endif %}>Hub operations</a><a href="/exceptions" {% if courier_path == '/exceptions' %}aria-current="page"{% endif %}>Exceptions</a><a href="/finance" {% if courier_path == '/finance' %}aria-current="page"{% endif %}>COD & costs</a><a href="/dashboard" {% if courier_path == '/dashboard' %}aria-current="page"{% endif %}>Overview</a>{% endif %}
+    {% if demo_mode and user.role == 'admin' %}<a href="/demo" {% if courier_path == '/demo' %}aria-current="page"{% endif %}>Demo console</a>{% endif %}
   </nav>
-  <main class="container">
-    {% block content %}{% endblock %}
-  </main>
-  <script src="/static/courier/js/csrf.js"></script>
-  <script src="/static/courier/js/i18n.js"></script>
-  <script src="/static/courier/js/offline_db.js?v=2"></script>
-  <script src="/static/courier/js/media_compress.js"></script>
-  <script src="/static/courier/js/app.js"></script>
-  {% block scripts %}{% endblock %}
-</body>
-</html>
+  {% block courier_content %}{% endblock %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'courier/js/csrf.js' %}"></script><script src="{% static 'courier/js/i18n.js' %}"></script><script src="{% static 'courier/js/offline_db.js' %}"></script><script src="{% static 'courier/js/media_compress.js' %}"></script><script src="{% static 'courier/js/app.js' %}"></script>
+{% block courier_scripts %}{% endblock %}{% endblock %}

@@ -6,11 +6,13 @@ if ("serviceWorker" in navigator) {
 
 window.toggleLargeText = function() {
   document.body.classList.toggle("large-text");
+  document.documentElement.style.fontSize = document.body.classList.contains("large-text") ? "18px" : "";
   localStorage.setItem("swiftscan_large_text", document.body.classList.contains("large-text") ? "1" : "0");
 };
 
 if (localStorage.getItem("swiftscan_large_text") === "1") {
   document.body.classList.add("large-text");
+  document.documentElement.style.fontSize = "18px";
 }
 
 window.switchLanguage = async function(lang) {

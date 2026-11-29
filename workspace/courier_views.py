@@ -22,8 +22,8 @@ class CourierBookingForm(forms.Form):
     receiver_name = forms.CharField(max_length=120)
     receiver_phone = forms.CharField(max_length=32)
     receiver_address = forms.CharField(widget=forms.Textarea(attrs={'rows':2}))
-    quoted_freight = forms.DecimalField(min_value=Decimal('0'), max_digits=10, decimal_places=2)
-    cod_amount = forms.DecimalField(min_value=Decimal('0'), max_digits=10, decimal_places=2, initial=0)
+    quoted_freight = forms.DecimalField(label='Quoted freight (INR)', min_value=Decimal('0'), max_digits=10, decimal_places=2)
+    cod_amount = forms.DecimalField(label='Merchant COD amount (INR)', min_value=Decimal('0'), max_digits=10, decimal_places=2, initial=0, help_text='Use 0 when the driver does not collect payment.')
 
 @staff_only
 @transaction.atomic
@@ -73,7 +73,7 @@ def connect_courier(request, pk):
             record(shipment, request.user, f'Connected courier {parcel.waybill_number}')
             messages.success(request, 'Courier connected. Labels, scans and delivery updates now use this shipment.')
             return redirect('workspace:detail', pk=pk)
-    return render(request, 'workspace/form.html', {'page':'Connect courier', 'form':form,
+    return render(request, 'workspace/courier_connect.html', {'page':'Connect courier', 'form':form, 'shipment':shipment,
         'description':f'Assign hubs and a driver for {shipment.reference}. Freight is reviewed through workspace invoices; COD is merchant money.'})
 
 

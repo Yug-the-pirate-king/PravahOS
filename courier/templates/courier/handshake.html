@@ -1,6 +1,6 @@
 {% extends "courier/base.html" %}
 {% block title %}Confirm Delivery | {{ app_name }}{% endblock %}
-{% block content %}
+{% block courier_content %}
 <div class="card">
   <h1>Receiver QR Handshake</h1>
   {% if waybill %}
@@ -19,7 +19,7 @@
   {% endif %}
 </div>
 {% endblock %}
-{% block scripts %}
+{% block courier_scripts %}
 <script>
 async function confirmHandshake() {
   const box = document.getElementById("hs-msg");

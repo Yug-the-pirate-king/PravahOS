@@ -1,6 +1,6 @@
 {% extends "courier/base.html" %}
 {% block title %}Exceptions &amp; Claims | {{ app_name }}{% endblock %}
-{% block content %}
+{% block courier_content %}
 <div class="card">
   <h1>Exceptions &amp; Incident Queue</h1>
   <div id="exc-summary" class="muted">Loading...</div>
@@ -25,7 +25,7 @@
 </div>
 <div id="exc-list"></div>
 {% endblock %}
-{% block scripts %}
+{% block courier_scripts %}
 <script>
 async function createExc() {
   await window.apiJson("/api/v1/exceptions", {
