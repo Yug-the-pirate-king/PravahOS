@@ -13,7 +13,7 @@ from courier.seed import seed_unified_demo
 from courier import tests as legacy_tests
 from workspace.models import Shipment, Cost, Document, Incident, AccountingProfile, JournalEntry
 
-@override_settings(DEMO_MODE=True, PASSWORD_HASHERS=['django.contrib.auth.hashers.MD5PasswordHasher'])
+@override_settings(DEMO_MODE=True, SMS_PROVIDER='disabled', PASSWORD_HASHERS=['django.contrib.auth.hashers.MD5PasswordHasher'])
 class CourierWorkspaceIntegrationTests(TestCase):
     _auth_client = legacy_tests.UnifiedPravahOSTests._auth_client
     _book_fresh = legacy_tests.UnifiedPravahOSTests._book_fresh

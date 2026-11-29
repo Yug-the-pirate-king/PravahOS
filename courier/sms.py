@@ -13,11 +13,14 @@ def configuration():
     provider = getattr(settings, 'SMS_PROVIDER', 'disabled').lower()
     required = ['TWILIO_ACCOUNT_SID','TWILIO_AUTH_TOKEN']
     missing = [name for name in required if not getattr(settings, name, '')]
-    if not getattr(settings, 'TWILIO_FROM_NUMBER', '') and not getattr(settings, 'TWILIO_MESSAGING_SERVICE_SID', ''):
+    if provider == 'twilio_verify':
+        if not re.fullmatch(r'VA[0-9a-fA-F]{32}', getattr(settings, 'TWILIO_VERIFY_SERVICE_SID', '')):
+            missing.append('TWILIO_VERIFY_SERVICE_SID')
+    elif not getattr(settings, 'TWILIO_FROM_NUMBER', '') and not getattr(settings, 'TWILIO_MESSAGING_SERVICE_SID', ''):
         missing.append('TWILIO_FROM_NUMBER or TWILIO_MESSAGING_SERVICE_SID')
-    configured = provider == 'twilio' and not missing
+    configured = provider in {'twilio', 'twilio_verify'} and not missing
     mode = 'sms' if configured else ('demo' if provider == 'disabled' and settings.DEMO_MODE else 'unconfigured')
-    return {'provider':provider,'configured':configured,'mode':mode,'missing':missing if provider=='twilio' else []}
+    return {'provider':provider,'configured':configured,'mode':mode,'missing':missing if provider in {'twilio','twilio_verify'} else []}
 
 
 def normalize_phone(value):
@@ -60,6 +63,12 @@ def _decode(response):
 def send_delivery_otp(parcel, code, ttl_seconds):
     account = _account()
     to = normalize_phone(parcel.receiver_phone)
+    if configuration()['provider'] == 'twilio_verify':
+        result = _verify_request('Verifications', {'To': to, 'Channel': 'sms'})
+        sid = result.get('sid', '')
+        if not re.fullmatch(r'VE[0-9a-fA-F]{32}', sid) or result.get('status') != 'pending':
+            raise SMSDeliveryError('OTP submission could not be confirmed. Wait before requesting another code.', uncertain=True)
+        return {'sid': sid, 'status': 'pending', 'phone': to}
     data = {'To':to,'Body':f'PravahOS delivery code: {code}. Shipment {parcel.waybill_number}. Valid {max(1, ttl_seconds//60)} minutes. Share only when receiving your parcel.'}
     if settings.TWILIO_MESSAGING_SERVICE_SID:
         data['MessagingServiceSid']=settings.TWILIO_MESSAGING_SERVICE_SID
@@ -88,3 +97,29 @@ def check_message(sid):
         raise SMSDeliveryError('SMS delivery status is temporarily unavailable.',uncertain=True)
     result=_decode(response)
     return result.get('status') or 'accepted'
+
+
+def _verify_request(resource, data):
+    account = _account()
+    service = settings.TWILIO_VERIFY_SERVICE_SID
+    try:
+        response = requests.post(
+            f'https://verify.twilio.com/v2/Services/{service}/{resource}',
+            auth=(account, settings.TWILIO_AUTH_TOKEN), data=data, timeout=(5, 10))
+    except requests.RequestException:
+        raise SMSDeliveryError('OTP service could not be reached. Please wait before trying again.', uncertain=True)
+    return _decode(response)
+
+
+def verify_delivery_code(verification, code, salt):
+    """Bind Twilio checks to the issued verification, never a different phone challenge."""
+    from courier.security import hash_otp
+    if not re.fullmatch(r'\d{6}', code):
+        return False
+    if verification.provider_message_id.startswith('VE'):
+        if configuration()['provider'] != 'twilio_verify':
+            raise SMSDeliveryError('The OTP provider configuration changed. Request a new code.')
+        result = _verify_request('VerificationCheck', {
+            'VerificationSid': verification.provider_message_id, 'Code': code})
+        return result.get('status') == 'approved' and result.get('sid') == verification.provider_message_id
+    return bool(verification.code_hash) and verification.code_hash == hash_otp(code, salt)

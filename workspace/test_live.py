@@ -11,7 +11,7 @@ from workspace.models import ExchangeEvent, OperationsNotification, Notification
 from workspace.notifications import notify_scan
 from workspace.live_views import _batch, _async_stream
 
-@override_settings(DEMO_MODE=True, PASSWORD_HASHERS=['django.contrib.auth.hashers.MD5PasswordHasher'])
+@override_settings(DEMO_MODE=True, SMS_PROVIDER='disabled', PASSWORD_HASHERS=['django.contrib.auth.hashers.MD5PasswordHasher'])
 class LiveOperationsTests(TestCase):
     _auth_client = courier_tests.UnifiedPravahOSTests._auth_client
     _book_fresh = courier_tests.UnifiedPravahOSTests._book_fresh

@@ -13,6 +13,7 @@ from logistics.models import Department, Waybill as ErpWaybill
 @override_settings(
     BASE_URL="http://192.168.1.50:8000",
     DEMO_MODE=True,
+    SMS_PROVIDER='disabled',
     PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"],
 )
 class UnifiedPravahOSTests(TestCase):

@@ -162,7 +162,7 @@ async function sendOtp() {
     feedback.className='alert '+(data.mode==='demo'?'alert-warn':'alert-ok');
     feedback.textContent=data.detail+(data.demo_otp_hint?' Demo code: '+data.demo_otp_hint:'');
     clearInterval(otpStatusTimer);
-    if(data.mode==='sms') {
+    if(data.mode==='sms' && data.delivery_status!=='pending') {
       let attempts=0;
       otpStatusTimer=setInterval(async()=>{
         if(++attempts>12){clearInterval(otpStatusTimer);return;}

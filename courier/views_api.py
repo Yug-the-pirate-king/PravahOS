@@ -26,7 +26,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 import openpyxl
 
-from courier.sms import configuration as sms_configuration, send_delivery_otp, check_message, SMSDeliveryError
+from courier.sms import configuration as sms_configuration, send_delivery_otp, check_message, verify_delivery_code, SMSDeliveryError
 from workspace.notifications import notify_scan
 from courier.barcodes import code128_to_svg, qr_to_svg
 from courier.bridge import calculate_quote, ensure_parcel_for_waybill
@@ -950,7 +950,7 @@ def request_otp(request):
             return JsonResponse({'detail':'An OTP was requested recently. Wait before resending.', 'retry_after':max(1,60-int((now-recent.created_at).total_seconds()))},status=429)
         otp = f'{secrets.randbelow(900000)+100000}'
         ttl = getattr(settings,'OTP_TTL_SECONDS',600)
-        verification = DeliveryVerification.objects.create(parcel=parcel,method='OTP',code_hash=hash_otp(otp,parcel.opaque_token),issued_by=actor,target_phone=parcel.receiver_phone,expires_at=now+timedelta(seconds=ttl),delivery_status='demo' if mode=='demo' else 'sending')
+        verification = DeliveryVerification.objects.create(parcel=parcel,method='OTP',code_hash='' if sms_configuration()['provider']=='twilio_verify' else hash_otp(otp,parcel.opaque_token),issued_by=actor,target_phone=parcel.receiver_phone,expires_at=now+timedelta(seconds=ttl),delivery_status='demo' if mode=='demo' else 'sending')
     if mode == 'demo':
         send_demo_notification(parcel=parcel,template_key='DELIVERY_OTP',recipient_phone=parcel.receiver_phone,recipient_name=parcel.receiver_name,channel='SMS',otp_code=otp,request=request)
         result={'ok':True,'mode':'demo','delivery_status':'demo','detail':'Demo code generated. No SMS was sent to any phone.','waybill_number':parcel.waybill_number,'expires_in_seconds':ttl}
@@ -983,7 +983,7 @@ def otp_delivery_status(request, key):
     if not verification:
         return _err('No OTP has been requested.',404)
     now=timezone.now()
-    if verification.provider_message_id and verification.delivery_status not in {'delivered','failed','undelivered','canceled'} and (not verification.status_checked_at or (now-verification.status_checked_at).total_seconds()>=10):
+    if verification.provider_message_id.startswith('SM') and verification.delivery_status not in {'delivered','failed','undelivered','canceled'} and (not verification.status_checked_at or (now-verification.status_checked_at).total_seconds()>=10):
         try:
             verification.delivery_status=check_message(verification.provider_message_id)
         except SMSDeliveryError as exc:
@@ -1013,13 +1013,19 @@ def driver_confirm_otp(request):
         return _err("Waybill not found", 404)
     if not can_access(actor, p):
         return _err("Parcel is not assigned to this driver", 403)
-    dv = DeliveryVerification.objects.filter(parcel=p, method="OTP", used_at__isnull=True).order_by("-created_at").first()
+    Parcel.objects.select_for_update().get(pk=p.pk)
+    dv = DeliveryVerification.objects.select_for_update().filter(parcel=p, method="OTP", used_at__isnull=True).order_by("-created_at").first()
     if not dv or dv.expires_at < timezone.now():
         return _err("No active OTP found or OTP expired", 400)
     if dv.attempts >= dv.max_attempts:
         return _err("Maximum OTP attempts exceeded", 429)
     dv.attempts += 1
-    if dv.code_hash != hash_otp((body.get("otp_code") or "").strip(), p.opaque_token):
+    try:
+        valid = verify_delivery_code(dv, str(body.get("otp_code") or "").strip(), p.opaque_token)
+    except SMSDeliveryError as exc:
+        dv.save(update_fields=["attempts"])
+        return _err(str(exc), 502)
+    if not valid:
         dv.save(update_fields=["attempts"])
         return _err("Invalid OTP code", 400)
     dv.used_at = timezone.now()
@@ -1054,13 +1060,19 @@ def receiver_confirm_otp(request, opaque_token: str):
     if not p:
         return _err("Waybill not found", 404)
     body = _json_body(request)
-    dv = DeliveryVerification.objects.filter(parcel=p, method="OTP", used_at__isnull=True).order_by("-created_at").first()
+    Parcel.objects.select_for_update().get(pk=p.pk)
+    dv = DeliveryVerification.objects.select_for_update().filter(parcel=p, method="OTP", used_at__isnull=True).order_by("-created_at").first()
     if not dv or dv.expires_at < timezone.now():
         return _err("OTP expired or not issued yet", 400)
     if dv.attempts >= dv.max_attempts:
         return _err("Maximum OTP attempts exceeded", 429)
     dv.attempts += 1
-    if dv.code_hash != hash_otp((body.get("otp_code") or "").strip(), p.opaque_token):
+    try:
+        valid = verify_delivery_code(dv, str(body.get("otp_code") or "").strip(), p.opaque_token)
+    except SMSDeliveryError as exc:
+        dv.save(update_fields=["attempts"])
+        return _err(str(exc), 502)
+    if not valid:
         dv.save(update_fields=["attempts"])
         return _err("Incorrect OTP", 400)
     dv.used_at = timezone.now()

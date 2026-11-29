@@ -8,7 +8,27 @@ The app cannot send a real text message without an SMS provider. Demo mode now s
 
 The admin **Integrations** page shows whether SMS is configured. Credentials are never shown in the browser.
 
-## Connect Twilio SMS
+## Connect Twilio Verify (OTP trials)
+
+Twilio Verify generates the code, sends it, and checks the receiver's answer. Configure your ignored local `.env` file:
+
+```dotenv
+SMS_PROVIDER=twilio_verify
+TWILIO_ACCOUNT_SID=AC...
+TWILIO_AUTH_TOKEN=your_private_auth_token
+TWILIO_VERIFY_SERVICE_SID=VA...
+SMS_DEFAULT_COUNTRY_CODE=+91
+```
+
+Use a six-digit Verify service. No sender number is required for this adapter. Restart the server after changing `.env`. On trial accounts, verify the receiver's phone in **Identity > Verify > Overview > Try out Verify** first. Current trials use a standard template and have limited free units; see [Twilio's trial guide](https://www.twilio.com/docs/usage/trials/try-out-verify).
+
+Book with that verified receiver number, move the parcel to **Out for delivery**, then select **Send receiver SMS OTP** on the driver's scan page. Enter the SMS code and select **Verify OTP & Mark Delivered**. Scanning alone does not send a message. Verify's `pending` status means the code awaits confirmation; it is not a handset delivery receipt. Successful confirmation updates the existing admin notification stream.
+
+The app stores the provider verification reference and checks that exact reference with Twilio. It never stores or exposes Twilio's code. A rejected code or unavailable provider cannot mark a parcel delivered. Automated tests mock Twilio; an actual handset test needs your verified phone.
+
+If a token was shared, rotate it in Twilio, replace `TWILIO_AUTH_TOKEN` locally, and restart. Never commit `.env`.
+
+## Connect Twilio custom SMS
 
 Create and configure an SMS-capable account and sender with your chosen provider. The included adapter uses Twilio's documented [Messages API](https://www.twilio.com/docs/messaging/api/message-resource).
 
