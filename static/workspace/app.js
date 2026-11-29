@@ -6,7 +6,7 @@ document.querySelectorAll('[data-query]').forEach(button => {
   });
 });
 document.querySelectorAll('[data-print]').forEach(button => button.addEventListener('click', () => window.print()));
-if (document.querySelector('[data-refresh]')) {
+if (document.querySelector('[data-refresh]') && !document.querySelector('[data-operations-live]')) {
   setInterval(async () => {
     if (document.hidden) return;
     try {

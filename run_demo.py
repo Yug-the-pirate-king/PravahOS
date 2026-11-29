@@ -8,14 +8,20 @@ import sys
 
 def detect_lan_ip() -> str:
     try:
-        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.settimeout(0.5)
-        s.connect(("8.8.8.8", 80))
-        ip = s.getsockname()[0]
-        s.close()
-        return ip
-    except Exception:
-        return "127.0.0.1"
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as connection:
+            connection.settimeout(0.5)
+            connection.connect(('8.8.8.8', 80))
+            return connection.getsockname()[0]
+    except OSError:
+        # Local hostname resolution also works when the external route probe is blocked.
+        try:
+            for address in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET, socket.SOCK_DGRAM):
+                candidate = address[4][0]
+                if not candidate.startswith(('127.', '169.254.')):
+                    return candidate
+        except OSError:
+            pass
+        return '127.0.0.1'
 
 
 def main() -> None:
@@ -30,8 +36,9 @@ def main() -> None:
     os.environ.setdefault("DJANGO_TMS_DB_ENGINE", "sqlite")
     os.environ.setdefault("DEMO_MODE", "true")
     os.environ.setdefault("DJANGO_SQLITE_PATH", str(base_dir / "data" / "courier-demo.sqlite3"))
-    if not os.environ.get("BASE_URL") or "127.0.0.1" in os.environ.get("BASE_URL", ""):
-        os.environ["BASE_URL"] = f"http://{lan_ip}:{port}"
+    if not os.environ.get('BASE_URL'):
+        qr_host = lan_ip if host == '0.0.0.0' else host
+        os.environ['BASE_URL'] = f'http://{qr_host}:{port}'
     os.environ.setdefault("DJANGO_ALLOWED_HOSTS", f"localhost,127.0.0.1,{lan_ip}")
     base_url = os.environ["BASE_URL"]
 
@@ -49,7 +56,9 @@ def main() -> None:
     print("  PravahOS Unified TMS (Desktop ERP + Mobile Scan PWA)")
     print("=" * 72)
     print(f"  Listening on      : http://{host}:{port}")
-    print(f"  Phone / QR URL    : {base_url}")
+    print(f"  Tracking / QR URL : {base_url}")
+    if host in {'127.0.0.1', 'localhost'}:
+        print('  Phone Wi-Fi mode  : .\\start_phone.ps1 -Demo')
     print(f"  Desktop ERP       : {base_url}/tms/login  (admin / demo123)")
     print(f"  Mobile Demo       : {base_url}/demo")
     print(f"  Driver PWA        : {base_url}/driver")

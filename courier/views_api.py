@@ -26,6 +26,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 import openpyxl
 
+from workspace.notifications import notify_scan
 from courier.barcodes import code128_to_svg, qr_to_svg
 from courier.bridge import calculate_quote, ensure_parcel_for_waybill
 from courier.events import event_bus
@@ -761,6 +762,7 @@ def _execute_scan(parcel: Parcel, actor: MobileActor, body: dict, request) -> tu
         "warnings": warnings,
         "customer_message": format_customer_message(event_type, hub_name=hub_name),
     }
+    notify_scan(ev)
     event_bus.publish("scan_recorded", ev_payload, opaque_token=parcel.opaque_token)
     return {"ok": True, "scan_event_id": ev.id, **ev_payload}, 200
 
@@ -915,6 +917,7 @@ def _finalize_delivery(parcel: Parcel, *, actor: MobileActor | None, actor_role:
         "pod_hash": epod.pod_hash,
         "customer_message": format_customer_message("DELIVERED", receiver_name=epod.receiver_name, time_str=now.strftime("%H:%M")),
     }
+    notify_scan(ev)
     event_bus.publish("delivered", payload, opaque_token=parcel.opaque_token)
     return {"ok": True, **payload}, 200
 
@@ -1129,7 +1132,7 @@ def driver_failed_delivery(request):
 
     reason = body.get("reason_code", "OTHER")
     notes = body.get("notes", "")
-    ScanEvent.objects.create(parcel=p, event_type="DELIVERY_FAILED", scanned_by=actor, scanner_role="driver", location_hub=p.dest_hub, lat=body.get("lat"), lng=body.get("lng"), received_at=now, is_offline_sync=bool(body.get("is_offline_sync", False)), is_valid=True, note=f"{reason}: {notes}", client_event_id=cid)
+    failed_event = ScanEvent.objects.create(parcel=p, event_type="DELIVERY_FAILED", scanned_by=actor, scanner_role="driver", location_hub=p.dest_hub, lat=body.get("lat"), lng=body.get("lng"), received_at=now, is_offline_sync=bool(body.get("is_offline_sync", False)), is_valid=True, note=f"{reason}: {notes}", client_event_id=cid)
     DeliveryAttempt.objects.create(parcel=p, driver=actor, attempt_number=p.delivery_attempts, outcome="FAILED", reason_code=reason, notes=notes, reattempt_date=None if rto else reattempt_dt, photo_key=photo_key, lat=body.get("lat"), lng=body.get("lng"), attempted_at=now)
     if rto:
         p.current_status = "RTO_INITIATED"
@@ -1144,6 +1147,7 @@ def driver_failed_delivery(request):
 
     send_demo_notification(parcel=p, template_key="DELIVERY_FAILED", recipient_phone=p.receiver_phone, recipient_name=p.receiver_name, extra_text=reason, request=request)
     record_audit(actor=actor, action="DELIVERY_FAILED", entity_type="parcel", entity_id=p.waybill_number, after_json=json.dumps({"attempts": p.delivery_attempts, "rto": rto}))
+    notify_scan(failed_event)
     event_bus.publish("delivery_failed", {"waybill_number": p.waybill_number, "attempts": p.delivery_attempts, "rto_triggered": rto, "current_status": p.current_status}, opaque_token=p.opaque_token)
     return JsonResponse({"ok": True, "waybill_number": p.waybill_number, "current_status": p.current_status, "attempts": p.delivery_attempts, "rto_triggered": rto})
 

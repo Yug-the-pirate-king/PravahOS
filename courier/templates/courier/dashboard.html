@@ -46,5 +46,6 @@ async function loadDashboard() {
   }
 }
 document.addEventListener("DOMContentLoaded", loadDashboard);
+window.addEventListener('workspace-live-updated', () => loadDashboard());
 </script>
 {% endblock %}

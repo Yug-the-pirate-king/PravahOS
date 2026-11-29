@@ -56,5 +56,6 @@ async function loadFinance() {
   }
 }
 document.addEventListener("DOMContentLoaded", loadFinance);
+window.addEventListener('workspace-live-updated', () => loadFinance());
 </script>
 {% endblock %}

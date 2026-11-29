@@ -83,5 +83,6 @@ async function loadDriverData() {
   }
 }
 document.addEventListener("DOMContentLoaded", loadDriverData);
+window.addEventListener('workspace-live-updated', () => loadDriverData());
 </script>
 {% endblock %}

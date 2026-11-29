@@ -23,6 +23,7 @@ PravahOS is a Django logistics management application for air, ocean and road sh
 | Delay intelligence | Import completed delivery history, train logistic regression and inspect model versions, chronological holdout metrics and route warnings. |
 | India / INR accounting | Post balanced journals, configure CGST/SGST/IGST, record partial receipts, credit notes, supplier bills and payments, and reconcile bank CSVs. |
 | Reporting and controls | View trial balance, ledger, profit and loss, balance sheet and current receivables aging; export CSVs and lock accounting periods. |
+| Live admin updates | See driver pickup and verified delivery confirmations without refreshing; receive persistent notifications and optional desktop alerts. |
 | Mobile courier | Book parcels into the workspace; scan pickup and hub events; print QR/barcode labels; capture verified delivery proof; track COD and manifest costs. |
 | Integration foundation | Consume authenticated shipment JSON and an incremental event outbox with stable event keys. |
 
@@ -70,6 +71,16 @@ These are local demonstration credentials. Seeding preserves existing passwords 
 3. Upload a document and review its extracted text and candidate fields. Approval stays a separate staff action.
 4. Open **Accounting** to inspect the demonstration books, or configure a company and post your own invoice, receipt or supplier bill.
 5. Open **Delay intelligence > Explore synthetic demo** to inspect the sample model. Import real delivery history before training an operational model.
+
+### Use a phone to scan parcels
+
+Run the app on your laptop and connect both devices to the same Wi-Fi:
+
+```powershell
+.\start_phone.ps1 -Demo
+```
+
+The launcher prints the phone driver URL and laptop admin URL. The phone only needs a browser. Newly printed QR labels point to the laptop address; pickup and delivery confirmations appear live in the admin workspace. See the [phone and live-update guide](docs/PHONE_AND_LIVE_UPDATES.md) for existing data, hosted access and notification settings.
 
 ## Screenshots
 
@@ -201,6 +212,7 @@ The current suite contains **57 tests**, covering customer isolation, document g
 
 | Guide | Contents |
 |---|---|
+| [Phone scans & live updates](docs/PHONE_AND_LIVE_UPDATES.md) | Laptop hosting, phone URLs, QR printing, instant admin updates and notification settings |
 | [Courier integration](docs/COURIER_INTEGRATION.md) | Shared accounts, shipment links, phone workflows, safe database upgrade and notification limitations |
 | [Operations guide](docs/OPERATIONS.md) | Carrier demo, optional DHL setup, OCR, model training, accounting and worker commands |
 | [Requirements and coverage](docs/REQUIREMENTS.md) | How the reference documents map to implemented features and boundaries |

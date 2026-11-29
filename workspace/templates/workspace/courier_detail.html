@@ -1,4 +1,4 @@
-<section class="panel"><div class="panel-heading"><h2>Courier operations</h2></div><div class="panel-body">
+<section class="panel" data-live-region="courier-detail"><div class="panel-heading"><h2>Courier operations</h2></div><div class="panel-body">
 {% if shipment.courier_parcel %}{% with parcel=shipment.courier_parcel %}
 <p><strong>{{ parcel.waybill_number }}</strong> · <span class="tag neutral">{{ parcel.current_status }}</span></p>
 <p>{{ parcel.origin_hub.name }} → {{ parcel.dest_hub.name }}<br>Driver: {{ parcel.assigned_driver.full_name|default:'Unassigned' }}</p>

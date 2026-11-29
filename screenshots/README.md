@@ -15,3 +15,5 @@ To recreate the demonstration, start a fresh checkout with `./start.ps1 -DemoFea
 Overview and accounting captures use the browser viewport. The remaining images show the full page. The obsolete `P0.png` through `P4.png` previews have been replaced.
 
 The courier integration update adds unedited captures of `/book` and `/bookings/new/`: `pravahos-courier-booking.png` and `pravahos-freight-booking.png` at 1440 px, and `pravahos-courier-mobile.png` at 390 px. They use the shared workspace shell and the same local demo dataset. Browser layout checks also cover 320 px, 768 px and larger text on phones.
+
+`pravahos-live-notifications.png` captures the admin notification inbox after a separate phone browser confirmed pickup and signed delivery against another server process sharing the same database. The browser test also verified live counters, timeline, delivery-proof visibility, reconnect replay and per-admin read state.

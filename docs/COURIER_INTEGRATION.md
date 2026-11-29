@@ -35,7 +35,7 @@ The courier quote pre-fills the workspace invoice amount. Review invoice details
 
 SMS/WhatsApp delivery is a local simulator. Without a real notification provider, non-demo OTP requests return a clear unavailable response; they never pretend to send a code. Signature/photo ePOD remains available. Live DHL still needs DHL credentials; the existing local carrier simulator works without them.
 
-Live SSE is process-local. Tracking pages also poll persisted state. Multi-worker event fan-out and real SMS/WhatsApp delivery need external infrastructure before production use.
+The staff operations feed uses committed database events and supports replay across separate server processes. Public tracking SSE remains process-local, with persisted-state polling as a fallback. Real SMS/WhatsApp delivery still needs a provider. See [phone scans and live updates](PHONE_AND_LIVE_UPDATES.md).
 
 ## Verification
 

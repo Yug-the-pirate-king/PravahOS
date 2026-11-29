@@ -1,11 +1,15 @@
 from django.contrib.auth import views as auth
 from django.urls import path
 from . import courier_views
+from . import live_views
 from . import views
 from . import feature_views as features
 
 app_name = "workspace"
 urlpatterns = [
+    path('api/v1/operations/state/', live_views.live_state, name='live_state'),
+    path('api/v1/operations/stream/', live_views.live_stream, name='live_stream'),
+    path('api/v1/operations/read/', live_views.mark_read, name='mark_notifications_read'),
     path("costs/<int:pk>/post/", courier_views.post_courier_cost, name="post_courier_cost"),
     path("shipments/<int:pk>/courier/", courier_views.connect_courier, name="connect_courier"),
     path("accounting/", features.accounting_home, name="accounting"),

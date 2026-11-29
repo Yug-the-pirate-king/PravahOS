@@ -365,3 +365,22 @@ class CreditNote(models.Model):
     @property
     def total(self):
         return self.amount + self.tax_amount
+
+class OperationsNotification(models.Model):
+    scan = models.OneToOneField('courier.ScanEvent', on_delete=models.PROTECT, related_name='operations_notification')
+    event = models.OneToOneField(ExchangeEvent, on_delete=models.PROTECT, related_name='notification')
+    title = models.CharField(max_length=160)
+    body = models.CharField(max_length=500)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-pk']
+
+
+class NotificationRead(models.Model):
+    notification = models.ForeignKey(OperationsNotification, on_delete=models.CASCADE, related_name='reads')
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    read_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['notification', 'user'], name='unique_notification_read')]

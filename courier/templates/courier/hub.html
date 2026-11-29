@@ -125,5 +125,6 @@ async function loadHubData() {
   } catch (e) { el.innerHTML = ""; }
 }
 document.addEventListener("DOMContentLoaded", loadHubData);
+window.addEventListener('workspace-live-updated', () => loadHubData());
 </script>
 {% endblock %}
