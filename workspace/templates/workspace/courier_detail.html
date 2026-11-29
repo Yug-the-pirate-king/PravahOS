@@ -1,0 +1,11 @@
+<section class="panel"><div class="panel-heading"><h2>Courier operations</h2></div><div class="panel-body">
+{% if shipment.courier_parcel %}{% with parcel=shipment.courier_parcel %}
+<p><strong>{{ parcel.waybill_number }}</strong> · <span class="tag neutral">{{ parcel.current_status }}</span></p>
+<p>{{ parcel.origin_hub.name }} → {{ parcel.dest_hub.name }}<br>Driver: {{ parcel.assigned_driver.full_name|default:'Unassigned' }}</p>
+<div class="actions"><a class="button" href="/s/{{ parcel.opaque_token }}">Track / scan parcel</a><a class="button" href="/api/v1/shipments/{{ parcel.opaque_token }}/label">Shipping label</a>{% if parcel.current_status == 'DELIVERED' %}<a class="button" href="/api/v1/delivery/{{ parcel.opaque_token }}/pod.pdf">Delivery proof</a>{% endif %}</div>
+<p class="help">Quoted freight: INR {{ parcel.quoted_price }}. Review the invoice and GST before posting. {% if parcel.is_cod %}Merchant COD: INR {{ parcel.cod_amount }} (separate from freight revenue).{% endif %}</p>
+{% if parcel.workspace_origin %}<p class="help">Workspace dispatch and completion require approved shipment documents. The courier status shows physical scan progress.</p>{% endif %}
+{% if user.is_staff %}{% for cost in shipment.costs.all %}{% with key=cost.pk|stringformat:'s' %}{% with cost_key='cost:'|add:key %}
+<div class="total-line"><span>{{ cost.description }} · INR {{ cost.amount }}</span>{% if cost_key in posted_costs %}<span class="tag delivered">Posted</span>{% else %}<form method="post" action="{% url 'workspace:post_courier_cost' cost.pk %}">{% csrf_token %}<button class="button small">Post expense</button></form>{% endif %}</div>
+{% endwith %}{% endwith %}{% endfor %}{% endif %}{% endwith %}{% elif user.is_staff and shipment.mode == 'road' %}<p>Connect this booking to driver scans, hub operations, labels and delivery proof.</p><a class="button primary" href="{% url 'workspace:connect_courier' shipment.pk %}">Connect courier</a>{% else %}<p class="muted">No courier consignment linked.</p>{% endif %}
+</div></section>

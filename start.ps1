@@ -9,6 +9,8 @@ if (-not (Test-Path -LiteralPath '.venv/Scripts/python.exe')) {
 if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed.' }
 & .venv/Scripts/python.exe manage.py migrate --noinput
 if ($LASTEXITCODE -ne 0) { throw 'Database migrations failed.' }
+& .venv/Scripts/python.exe manage.py integrate_courier
+if ($LASTEXITCODE -ne 0) { throw 'Courier integration failed.' }
 & .venv/Scripts/python.exe manage.py seed_workspace
 if ($LASTEXITCODE -ne 0) { throw 'Demo data setup failed.' }
 if ($DemoFeatures) {

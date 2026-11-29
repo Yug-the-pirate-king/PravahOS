@@ -1,0 +1,17 @@
+{% extends 'workspace/base.html' %}{% load static %}
+{% block extra_head %}<link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="{% static 'courier/css/workspace.css' %}?v=1">{% block head %}{% endblock %}{% endblock %}
+{% block content %}
+<div class="courier-area" data-actor-id="{{ user.id|default:'' }}">
+  <div class="courier-toolbar"><span class="courier-label"><span class="live-indicator"></span> Courier operations</span><div class="courier-tools"><button class="button small" type="button" onclick="toggleLargeText()" aria-label="Toggle larger text">Aa</button><button class="button small" type="button" onclick="switchLanguage(localStorage.getItem('swiftscan_lang')==='hi'?'en':'hi')" aria-label="Switch English and Hindi">EN / हिं</button><span id="offline-badge" class="tag neutral" aria-live="polite">Online</span>{% if not user %}<a class="button small" href="/mobile-login">Sign in</a>{% endif %}</div></div>
+  <nav class="courier-nav" aria-label="Courier navigation">
+    <a href="/book" {% if courier_path == '/book' %}aria-current="page"{% endif %}>Book a parcel</a>
+    <a href="/driver" {% if courier_path == '/driver' %}aria-current="page"{% endif %}>Driver tasks</a>
+    {% if user.role != 'sender' %}<a href="/hub" {% if courier_path == '/hub' %}aria-current="page"{% endif %}>Hub operations</a><a href="/exceptions" {% if courier_path == '/exceptions' %}aria-current="page"{% endif %}>Exceptions</a><a href="/finance" {% if courier_path == '/finance' %}aria-current="page"{% endif %}>COD & costs</a><a href="/dashboard" {% if courier_path == '/dashboard' %}aria-current="page"{% endif %}>Overview</a>{% endif %}
+    {% if demo_mode and user.role == 'admin' %}<a href="/demo" {% if courier_path == '/demo' %}aria-current="page"{% endif %}>Demo console</a>{% endif %}
+  </nav>
+  {% block courier_content %}{% endblock %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'courier/js/csrf.js' %}"></script><script src="{% static 'courier/js/i18n.js' %}"></script><script src="{% static 'courier/js/offline_db.js' %}"></script><script src="{% static 'courier/js/media_compress.js' %}"></script><script src="{% static 'courier/js/app.js' %}"></script>
+{% block courier_scripts %}{% endblock %}{% endblock %}

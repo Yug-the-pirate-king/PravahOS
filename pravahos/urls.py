@@ -15,18 +15,17 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import include, path
-# from django.views.generic.base import RedirectView
 from django.conf import settings
 
 
 urlpatterns = [
     path('', include('workspace.urls')),
     path('admin/', admin.site.urls),
-    # path('', RedirectView.as_view(url='tms/login')),
     path('tms/', include('logistics.urls')),
     path('utils/', include('utils.urls')),
+    path('', include('courier.urls')),
 ]
 
 if "debug_toolbar" in settings.INSTALLED_APPS:
-    import debug_toolbar
+    import debug_toolbar  # type: ignore[import-not-found]
     urlpatterns.append(path('__debug__/', include(debug_toolbar.urls)))

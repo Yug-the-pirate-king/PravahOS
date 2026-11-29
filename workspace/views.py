@@ -65,7 +65,7 @@ def booking(request):
             record(s, request.user, "Booking requested")
         messages.success(request, f"Booking {s.reference} created.")
         return redirect("workspace:detail", pk=s.pk)
-    return render(request, "workspace/form.html", {"page": "New booking", "form": form, "description": "Create one shipment record for operations, finance and your customer."})
+    return render(request, "workspace/booking.html", {"page": "New shipment", "form": form, "booking_customer": customer})
 
 
 @login_required
@@ -75,6 +75,8 @@ def detail(request, pk):
         "document": DocumentForm, "invoice": InvoiceForm, "cost": CostForm,
         "incident": IncidentForm, "message": MessageForm,
     }.items()}
+    if hasattr(s, "courier_parcel"):
+        forms["invoice"].initial["amount"] = s.courier_parcel.quoted_price
     if request.method == "POST":
         action = request.POST.get("action")
         if action not in forms:
@@ -115,6 +117,7 @@ def detail(request, pk):
     from .models import JournalEntry
     return render(request, "workspace/detail.html", {"page": s.reference, "shipment": s, "forms": forms, "missing": compliance(s), "transitions": transitions,
         "prediction": predict(s), "carrier": getattr(s, "carrier", None), "carrier_demo": environment() == "demo",
+        "posted_costs": list(JournalEntry.objects.filter(shipment=s, key__startswith="cost:").values_list("key", flat=True)),
         "posted_invoices": list(JournalEntry.objects.filter(shipment=s, key__startswith="invoice:").values_list("key", flat=True))})
 
 

@@ -12,6 +12,24 @@ class ShipmentForm(forms.ModelForm):
         fields = ["customer", "mode", "origin", "destination", "country", "cargo", "weight", "eta", "currency", "estimated_cost"]
         widgets = {"eta": forms.DateInput(attrs={"type": "date"})}
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        labels = {'mode':'Transport mode', 'origin':'Origin city / port', 'destination':'Destination city / port',
+                  'country':'Destination country', 'cargo':'Cargo description', 'weight':'Total weight (kg)',
+                  'eta':'Expected arrival', 'estimated_cost':'Estimated operating cost'}
+        for name, label in labels.items():
+            self.fields[name].label = label
+        placeholders = {'origin':'e.g. Mumbai, IN', 'destination':'e.g. Dubai, AE',
+                        'cargo':'What are you shipping?', 'weight':'0.00', 'country':'IN'}
+        for name, placeholder in placeholders.items():
+            self.fields[name].widget.attrs['placeholder'] = placeholder
+        self.fields['customer'].empty_label = 'Select a customer'
+        self.fields['mode'].choices = [('', 'Select a transport mode')] + [(value, label) for value, label in self.fields['mode'].choices if value]
+        self.fields['weight'].widget.attrs['inputmode'] = 'decimal'
+        self.fields['country'].help_text = 'Two-letter country code, such as IN or AE.'
+        self.fields['estimated_cost'].help_text = 'Internal estimate, in the selected billing currency.'
+        self.fields['cargo'].widget = forms.Textarea(attrs={'rows':3, 'placeholder':'Describe the goods, packaging or handling needs'})
+
     def clean_country(self):
         value = self.cleaned_data["country"].upper()
         if len(value) != 2 or not value.isalpha():

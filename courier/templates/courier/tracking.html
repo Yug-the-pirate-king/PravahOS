@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="{{ lang|default:'en' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Track {{ waybill.waybill_number }} | {{ app_name }}</title>
+  <style>
+    :root{--bg:#f1f5f9;--card:#fff;--txt:#0f172a;--mut:#475569;--pri:#0f766e;--ok:#15803d;--bd:#cbd5e1}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.45}
+    body.lg{font-size:19px}
+    .top{background:#0f172a;color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center}
+    .wrap{max-width:600px;margin:0 auto;padding:12px}
+    .card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+    .badge{display:inline-block;padding:4px 10px;border-radius:999px;font-weight:700;font-size:.82rem;background:#e0f2fe;color:#0369a1}
+    .badge-DELIVERED{background:#dcfce7;color:#166534}
+    .badge-OUT_FOR_DELIVERY{background:#ffedd5;color:#9a3412}
+    .btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;padding:12px;border-radius:10px;border:none;font-size:1rem;font-weight:700;cursor:pointer;text-decoration:none;margin-top:8px}
+    .btn-pri{background:var(--pri);color:#fff}
+    .btn-ok{background:var(--ok);color:#fff}
+    .btn-out{background:#fff;color:var(--txt);border:1.5px solid var(--bd)}
+    input,select,textarea{width:100%;min-height:48px;padding:10px 12px;border:1.5px solid var(--bd);border-radius:10px;font-size:1rem;margin-top:6px}
+    .tl{list-style:none;margin:8px 0 0;padding:0 0 0 18px;border-left:3px solid var(--pri)}
+    .tl li{position:relative;padding:0 0 14px 12px}
+    .tl li::before{content:"";position:absolute;left:-25px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--pri);border:2px solid #fff}
+    .mut{color:var(--mut);font-size:.88rem}
+    .hide{display:none}
+    .msg{padding:10px;border-radius:8px;margin-top:8px;font-weight:600}
+    .msg-ok{background:#dcfce7;color:#14532d}
+    .msg-err{background:#fee2e2;color:#7f1d1d}
+  </style>
+<script src="/static/courier/js/csrf.js"></script></head>
+<body>
+  <header class="top">
+    <strong>{{ app_name }}</strong>
+    <div>
+      <button onclick="document.body.classList.toggle('lg')" style="min-height:36px;padding:4px 10px;border-radius:8px;border:1px solid #64748b;background:transparent;color:#fff">Aa+</button>
+      {% if not user %}
+      <a href="/mobile-login?next=/s/{{ waybill.opaque_token }}" style="color:#fff;margin-left:8px;font-size:.85rem">Staff Login</a>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <div>
+          <div class="mut">Waybill</div>
+          <strong style="font-size:1.2rem">{{ waybill.waybill_number }}</strong>
+        </div>
+        <span id="status-badge" class="badge badge-{{ waybill.current_status }}">{{ waybill.current_status }}</span>
+      </div>
+      <p class="mut" style="margin:8px 0 0">
+        Route: <strong>{{ waybill.origin_hub.city }} ({{ waybill.origin_hub.code }})</strong> &rarr;
+        <strong>{{ waybill.dest_hub.city }} ({{ waybill.dest_hub.code }})</strong>
+        {% if waybill.is_cod %} | COD: <strong>INR {{ waybill.cod_amount|floatformat:0 }}</strong>{% endif %}
+      </p>
+      <div id="live-pill" class="mut" style="margin-top:6px">Live updates active</div>
+    </section>
+
+    {% if waybill.current_status == "OUT_FOR_DELIVERY" %}
+    <section class="card" id="confirm-box">
+      <h2 style="margin:0 0 6px;font-size:1.1rem">Confirm Received (OTP Protected)</h2>
+      <p class="mut" style="margin:0">Enter the 6-digit OTP sent to the registered receiver phone.</p>
+      <button class="btn btn-out" type="button" onclick="reqOtp()">Send / Resend OTP</button>
+      <input id="otp-in" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit OTP">
+      <input id="rec-name" placeholder="Receiver full name (optional)" value="{{ waybill.receiver_name }}">
+      <button class="btn btn-ok" type="button" onclick="confirmOtp()">Confirm Received</button>
+      <div id="otp-msg"></div>
+    </section>
+    {% endif %}
+
+    {% if epod %}
+    <section class="card">
+      <h2 style="margin:0 0 6px;font-size:1.1rem">Proof of Delivery</h2>
+      <p class="mut" style="margin:0">Verified via {{ epod.verification_method }} by {{ epod.receiver_name }}</p>
+      <a class="btn btn-pri" href="/api/v1/delivery/{{ waybill.opaque_token }}/pod.pdf" target="_blank">Download Tamper-Evident POD (PDF)</a>
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <h2 style="margin:0 0 8px;font-size:1.1rem">Tracking Timeline</h2>
+      <ul class="tl" id="timeline-list">
+        {% for ev in timeline %}
+        <li>
+          <strong>{{ ev.message }}</strong>
+          <div class="mut">{{ ev.timestamp }} {% if ev.hub_code %}| {{ ev.hub_code }}{% endif %} {% if ev.verification != "NONE" %}| {{ ev.verification }}{% endif %}</div>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="card">
+      <button class="btn btn-out" type="button" onclick="toggleQr()">Show My QR / Share</button>
+      <div id="qr-box" class="hide" style="text-align:center;margin-top:12px">
+        <img id="qr-img" alt="Parcel QR" style="max-width:220px;border:1px solid var(--bd);border-radius:8px;padding:6px;background:#fff">
+        <div class="mut" style="margin-top:6px;word-break:break-all">{{ scan_url }}</div>
+        {% if is_own_sender %}
+          <a class="btn btn-pri" href="/api/v1/shipments/{{ waybill.waybill_number }}/label?fmt=pdf" target="_blank">Download 4x6 Label PDF</a>
+          <a class="btn btn-out" href="/api/v1/shipments/{{ waybill.waybill_number }}/receipt?paper=A4" target="_blank">Download Pickup Receipt PDF</a>
+        {% endif %}
+      </div>
+
+      <button class="btn btn-out" type="button" onclick="document.getElementById('prob-box').classList.toggle('hide')">Report a Problem</button>
+      <div id="prob-box" class="hide" style="margin-top:8px">
+        <select id="prob-type">
+          <option value="DELAYED">Delayed</option>
+          <option value="DAMAGED">Damaged</option>
+          <option value="ADDRESS_ISSUE">Address Issue</option>
+          <option value="OTHER">Other</option>
+        </select>
+        <textarea id="prob-desc" placeholder="Describe the issue..."></textarea>
+        <button class="btn btn-pri" type="button" onclick="submitProblem()">Submit Report</button>
+        <div id="prob-msg"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const TOKEN = "{{ waybill.opaque_token }}";
+    const WB = "{{ waybill.waybill_number }}";
+    function toggleQr() {
+      const box = document.getElementById("qr-box");
+      box.classList.toggle("hide");
+      const img = document.getElementById("qr-img");
+      if (!img.src) img.src = "/api/v1/shipments/" + TOKEN + "/qr.svg";
+    }
+    async function reqOtp() {
+      const m = document.getElementById("otp-msg");
+      try {
+        const r = await fetch("/api/v1/delivery/otp/request", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({waybill_or_token:TOKEN})});
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || "Failed");
+        m.className = "msg msg-ok";
+        m.textContent = "OTP sent to registered phone." + (d.demo_otp_hint ? " (Demo Inbox OTP: " + d.demo_otp_hint + ")" : "");
+      } catch(e) { m.className="msg msg-err"; m.textContent=e.message; }
+    }
+    async function confirmOtp() {
+      const m = document.getElementById("otp-msg");
+      try {
+        const r = await fetch("/api/v1/delivery/receiver/" + TOKEN + "/confirm-otp", {
+          method:"POST", headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({otp_code:document.getElementById("otp-in").value, receiver_name:document.getElementById("rec-name").value})
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || "Invalid OTP");
+        m.className="msg msg-ok"; m.textContent="Delivery confirmed! Reloading...";
+        setTimeout(() => location.reload(), 600);
+      } catch(e) { m.className="msg msg-err"; m.textContent=e.message; }
+    }
+    async function submitProblem() {
+      const m = document.getElementById("prob-msg");
+      try {
+        const r = await fetch("/api/v1/tracking/" + TOKEN + "/report-problem", {
+          method:"POST", headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({issue_type:document.getElementById("prob-type").value, description:document.getElementById("prob-desc").value})
+        });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || "Error");
+        m.className="msg msg-ok"; m.textContent="Reported! Ticket " + d.ticket_code;
+      } catch(e) { m.className="msg msg-err"; m.textContent=e.message; }
+    }
+    async function refreshTimeline() {
+      try {
+        const r = await fetch("/api/v1/tracking/" + TOKEN);
+        if (!r.ok) return;
+        const d = await r.json();
+        const badge = document.getElementById("status-badge");
+        badge.textContent = d.current_status;
+        badge.className = "badge badge-" + d.current_status;
+        const ul = document.getElementById("timeline-list");
+        ul.innerHTML = d.timeline.map(ev => `<li><strong>${window.escapeHtml(ev.message)}</strong><div class="mut">${ev.timestamp.slice(0,16).replace('T',' ')} UTC ${ev.hub_code ? '| '+ev.hub_code : ''}</div></li>`).join("");
+      } catch(_) {}
+    }
+    try {
+      const es = new EventSource("/api/v1/tracking/" + TOKEN + "/stream");
+      es.addEventListener("scan_recorded", refreshTimeline);
+      es.addEventListener("delivered", () => location.reload());
+      es.addEventListener("delivery_failed", refreshTimeline);
+    } catch(_) {}
+    setInterval(refreshTimeline, 5000);
+  </script>
+</body>
+</html>

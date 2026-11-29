@@ -67,6 +67,15 @@ $(document).ready(function() {
       }
     );
   });
+  $("#button_wb_print").click(function() {
+    let checked_waybills = find_datatable_rows_clicked(wb_search_result_table);
+    if (checked_waybills.length !== 1) {
+      mdtoast_error("Please select one waybill to print.");
+      return;
+    }
+    let wb_id = checked_waybills[0].find("[data-wb_id]").attr("data-wb_id");
+    window.open("/api/v1/shipments/" + wb_id + "/label?fmt=pdf&reason=ERP+Reprint", "_blank");
+  });
   $("#button_wb_create_transport_out").click(function() {
     let checked_waybills = find_datatable_rows_clicked(wb_search_result_table);
     if (checked_waybills.length === 0) {

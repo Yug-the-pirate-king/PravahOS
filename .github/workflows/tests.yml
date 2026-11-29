@@ -11,4 +11,4 @@ jobs:
       - run: python -m pip install -r requirements-local.txt
       - run: python manage.py check
       - run: python manage.py makemigrations --check --dry-run --noinput
-      - run: python manage.py test workspace
+      - run: python manage.py test

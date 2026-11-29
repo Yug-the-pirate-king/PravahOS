@@ -1,0 +1,36 @@
+{% extends "courier/base.html" %}
+{% block title %}Confirm Delivery | {{ app_name }}{% endblock %}
+{% block courier_content %}
+<div class="card">
+  <h1>Receiver QR Handshake</h1>
+  {% if waybill %}
+    <p class="muted">Waybill: <strong>{{ waybill.waybill_number }}</strong> | From: {{ waybill.sender_name }}</p>
+    {% if waybill.is_cod %}
+      <div class="alert alert-warn">COD Amount: INR {{ waybill.cod_amount|floatformat:2 }}</div>
+    {% endif %}
+  {% endif %}
+  {% if used %}
+    <div class="alert alert-ok">This delivery handshake has already been confirmed.</div>
+  {% else %}
+    <label for="hs-name">Receiver Name</label>
+    <input id="hs-name" value="{{ waybill.receiver_name|default:'' }}">
+    <button class="btn btn-success btn-block" style="margin-top:12px" onclick="confirmHandshake()">Confirm Parcel Received</button>
+    <div id="hs-msg" style="margin-top:10px"></div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block courier_scripts %}
+<script>
+async function confirmHandshake() {
+  const box = document.getElementById("hs-msg");
+  try {
+    const nm = encodeURIComponent(document.getElementById("hs-name").value || "");
+    const d = await window.apiJson("/api/v1/delivery/handshake/{{ handshake_token }}/confirm?receiver_name=" + nm, { method: "POST" });
+    box.innerHTML = `<div class="alert alert-ok">Confirmed! POD Seal: ${d.pod_hash.slice(0,14)}...</div>
+      <a class="btn btn-primary btn-block" href="/api/v1/delivery/${d.opaque_token}/pod.pdf" target="_blank">Download POD PDF</a>`;
+  } catch (e) {
+    box.innerHTML = `<div class="alert alert-err">${window.escapeHtml(e.message)}</div>`;
+  }
+}
+</script>
+{% endblock %}

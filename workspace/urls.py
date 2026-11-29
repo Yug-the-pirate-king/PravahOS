@@ -1,10 +1,13 @@
 from django.contrib.auth import views as auth
 from django.urls import path
+from . import courier_views
 from . import views
 from . import feature_views as features
 
 app_name = "workspace"
 urlpatterns = [
+    path("costs/<int:pk>/post/", courier_views.post_courier_cost, name="post_courier_cost"),
+    path("shipments/<int:pk>/courier/", courier_views.connect_courier, name="connect_courier"),
     path("accounting/", features.accounting_home, name="accounting"),
     path("accounting/company/", features.company, name="company"),
     path("accounting/journal/new/", features.journal, name="journal"),
@@ -32,7 +35,7 @@ urlpatterns = [
     path("shipments/<int:pk>/dhl/pod/", features.dhl_pod, name="dhl_pod"),
     path("", views.dashboard, name="dashboard"),
     path("accounts/login/", auth.LoginView.as_view(template_name="workspace/login.html"), name="login"),
-    path("accounts/logout/", auth.LogoutView.as_view(), name="logout"),
+    path("accounts/logout/", courier_views.WorkspaceLogoutView.as_view(), name="logout"),
     path("shipments/", views.shipments, name="shipments"),
     path("bookings/new/", views.booking, name="booking"),
     path("shipments/<int:pk>/", views.detail, name="detail"),

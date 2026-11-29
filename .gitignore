@@ -129,5 +129,7 @@ dmypy.json
 .pyre/
 
 logs
+data/
+*.db
 media/
 tmp/

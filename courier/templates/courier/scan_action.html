@@ -1,0 +1,245 @@
+{% extends "courier/base.html" %}
+{% block title %}Scan Action {{ waybill.waybill_number }} | {{ app_name }}{% endblock %}
+{% block courier_content %}
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+    <div>
+      <div class="muted">Role-Aware Scan Action ({{ user.role|upper }})</div>
+      <h1>{{ waybill.waybill_number }}</h1>
+    </div>
+    <span class="badge badge-{{ waybill.current_status }}">{{ waybill.current_status }}</span>
+  </div>
+  <p class="muted">
+    {{ waybill.origin_hub.code }} &rarr; {{ waybill.dest_hub.code }} |
+    Receiver: <strong>{{ waybill.receiver_name }}</strong> ({{ waybill.receiver_phone }})
+    {% if waybill.is_cod %}<br><strong>COD Due: INR {{ waybill.cod_amount|floatformat:2 }}</strong>{% endif %}
+  </p>
+  {% if wrong_driver_warning %}
+    <div class="alert alert-warn">Warning: This parcel is assigned to another driver (#{{ waybill.assigned_driver_id }}). Confirm only if reassigning/covering.</div>
+  {% endif %}
+  <div id="action-feedback"></div>
+
+  <!-- Big 48px+ One-Tap Confirmation Buttons (opening link NEVER auto-scans) -->
+  <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+    {% for act in actions %}
+      {% if act.event_type == "DELIVERED" %}
+        <button class="btn btn-success" onclick="document.getElementById('deliver-panel').classList.toggle('hidden')">
+          {{ act.label_en }} / {{ act.label_hi }}
+        </button>
+      {% elif act.event_type == "DELIVERY_FAILED" %}
+        <button class="btn btn-danger" onclick="document.getElementById('failed-panel').classList.toggle('hidden')">
+          {{ act.label_en }} / {{ act.label_hi }}
+        </button>
+      {% else %}
+        <button class="btn btn-{{ act.style }}" onclick="confirmScan('{{ act.event_type }}')">
+          {{ act.label_en }} ({{ act.label_hi }})
+        </button>
+      {% endif %}
+    {% endfor %}
+    {% if not actions %}
+      <div class="alert alert-warn">No direct scan transition for role <strong>{{ user.role }}</strong> at status <strong>{{ waybill.current_status }}</strong>.</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Verified Delivery Panel (OTP / QR Handshake / Fallback Signature+Photo) -->
+<div class="card hidden" id="deliver-panel">
+  <h2>Verified Delivery Confirmation</h2>
+  <p class="muted">Rule: Parcel QR alone cannot mark Delivered. Choose a verification method:</p>
+
+  <div class="grid-2 stack-xs">
+    <button class="btn btn-primary" type="button" onclick="sendOtp()">1. Send Receiver OTP</button>
+    <button class="btn btn-secondary" type="button" onclick="showHandshakeQr()">2. Show Handshake QR</button>
+  </div>
+
+  <div id="handshake-box" class="hidden" style="text-align:center;margin:12px 0">
+    <img id="handshake-img" style="max-width:220px;border:1px solid var(--border);border-radius:10px;padding:6px;background:#fff">
+    <div class="muted">Ask receiver to scan this QR with their phone camera and tap Confirm.</div>
+    <div id="handshake-url" class="mono muted" style="font-size:0.75rem;word-break:break-all"></div>
+  </div>
+
+  <label for="drv-otp">OTP Code (from receiver)</label>
+  <input id="drv-otp" inputmode="numeric" maxlength="6" placeholder="6-digit OTP">
+  <label for="drv-rec-name">Receiver Name</label>
+  <input id="drv-rec-name" value="{{ waybill.receiver_name }}">
+  {% if waybill.is_cod %}
+    <label for="drv-cod">COD Cash Collected (INR)</label>
+    <input id="drv-cod" type="number" step="0.01" value="{{ waybill.cod_amount }}">
+  {% endif %}
+  <label for="drv-photo">Optional Delivery Photo (compressed on phone)</label>
+  <input id="drv-photo" type="file" accept="image/*" capture="environment">
+  <button class="btn btn-success" style="margin-top:10px" onclick="confirmDeliverOtp()">Verify OTP &amp; Mark Delivered</button>
+
+  <hr style="margin:16px 0;border:none;border-top:1px solid var(--border)">
+  <h3>Fallback: On-Screen Signature + Photo (Receiver cannot scan)</h3>
+  <canvas id="sig-canvas" class="sig-pad"></canvas>
+  <div class="grid-2" style="margin-top:8px">
+    <button class="btn btn-outline btn-sm" type="button" onclick="sigPad && sigPad.clear()">Clear Signature</button>
+    <button class="btn btn-primary btn-sm" type="button" onclick="confirmFallbackEpod()">Save ePOD &amp; Deliver</button>
+  </div>
+</div>
+
+<!-- Failed Delivery Panel -->
+<div class="card hidden" id="failed-panel">
+  <h2>Record Failed Delivery</h2>
+  <label for="fail-reason">Reason Code</label>
+  <select id="fail-reason">
+    <option value="NOT_HOME">Receiver Not Home</option>
+    <option value="REFUSED">Refused Delivery</option>
+    <option value="WRONG_ADDRESS">Wrong / Incomplete Address</option>
+    <option value="COD_UNAVAILABLE">COD Cash Not Ready</option>
+    <option value="OTHER">Other</option>
+  </select>
+  <label for="fail-notes">Notes</label>
+  <textarea id="fail-notes" placeholder="Attempt details..."></textarea>
+  <label for="fail-hours">Reattempt In (Hours)</label>
+  <input id="fail-hours" type="number" value="24">
+  <button class="btn btn-danger" style="margin-top:10px" onclick="submitFailed()">Confirm Delivery Failed</button>
+</div>
+
+<div class="card">
+  <h3>Chain of Custody</h3>
+  <ul class="timeline">
+    {% for ev in timeline %}
+      <li>
+        <strong>{{ ev.event_type }}</strong> &mdash; {{ ev.message }}
+        <div class="muted">{{ ev.timestamp }} | {{ ev.scanner_role }} | Verify: {{ ev.verification }}</div>
+      </li>
+    {% endfor %}
+  </ul>
+  <a class="btn btn-outline" href="/api/v1/shipments/{{ waybill.waybill_number }}/label?fmt=pdf" target="_blank">Print 4x6 Thermal Label</a>
+</div>
+{% endblock %}
+{% block courier_scripts %}
+<script>
+const TOKEN = "{{ waybill.opaque_token }}";
+const WB = "{{ waybill.waybill_number }}";
+let sigPad = null;
+document.addEventListener("DOMContentLoaded", () => {
+  sigPad = window.initSignaturePad(document.getElementById("sig-canvas"));
+});
+
+function showMsg(ok, text) {
+  const box = document.getElementById("action-feedback");
+  box.innerHTML = `<div class="alert ${ok ? 'alert-ok' : 'alert-err'}">${window.escapeHtml(text)}</div>`;
+}
+
+async function confirmScan(eventType) {
+  const gps = await window.getOptionalGps();
+  const payload = {
+    waybill_or_token: TOKEN,
+    event_type: eventType,
+    lat: gps ? gps.lat : null,
+    lng: gps ? gps.lng : null,
+    scanned_at: new Date().toISOString(),
+    client_event_id: "scan_" + WB + "_" + eventType + "_" + Date.now()
+  };
+  if (!navigator.onLine) {
+    await window.OfflineQueue.enqueue("/api/v1/scans/record", payload);
+    return showMsg(true, "Offline: queued " + eventType + " with device timestamp.");
+  }
+  try {
+    const res = await window.apiJson("/api/v1/scans/record", { method: "POST", body: JSON.stringify(payload) });
+    if (res.duplicate) return showMsg(false, res.message);
+    if (res.exception_created) return showMsg(false, res.message + " (Ticket " + res.ticket_code + ")");
+    showMsg(true, "Recorded " + eventType + " -> " + res.current_status);
+    setTimeout(() => location.reload(), 650);
+  } catch (e) {
+    showMsg(false, e.message);
+  }
+}
+
+async function sendOtp() {
+  try {
+    const d = await window.apiJson("/api/v1/delivery/otp/request", { method: "POST", body: JSON.stringify({ waybill_or_token: TOKEN }) });
+    showMsg(true, "OTP sent to receiver." + (d.demo_otp_hint ? " Demo OTP: " + d.demo_otp_hint : ""));
+  } catch (e) { showMsg(false, e.message); }
+}
+
+async function showHandshakeQr() {
+  try {
+    const d = await window.apiJson("/api/v1/delivery/handshake/issue/" + TOKEN, { method: "POST" });
+    document.getElementById("handshake-box").classList.remove("hidden");
+    document.getElementById("handshake-img").src = "/api/v1/delivery/handshake/" + d.handshake_token + "/qr.svg";
+    document.getElementById("handshake-url").textContent = d.handshake_url;
+  } catch (e) { showMsg(false, e.message); }
+}
+
+async function readCompressedPhoto() {
+  const inp = document.getElementById("drv-photo");
+  if (!inp || !inp.files || !inp.files[0]) return null;
+  return await window.compressImageFile(inp.files[0]);
+}
+
+async function confirmDeliverOtp() {
+  const gps = await window.getOptionalGps();
+  const photo = await readCompressedPhoto();
+  const codEl = document.getElementById("drv-cod");
+  const payload = {
+    waybill_or_token: TOKEN,
+    otp_code: document.getElementById("drv-otp").value,
+    receiver_name: document.getElementById("drv-rec-name").value,
+    cod_collected: codEl ? parseFloat(codEl.value || "0") : 0,
+    photo_base64: photo,
+    lat: gps ? gps.lat : null,
+    lng: gps ? gps.lng : null,
+    scanned_at: new Date().toISOString()
+  };
+  try {
+    const d = await window.apiJson("/api/v1/delivery/driver/confirm-otp", { method: "POST", body: JSON.stringify(payload) });
+    showMsg(true, "Delivered! POD Seal: " + d.pod_hash.slice(0, 12) + "...");
+    setTimeout(() => location.reload(), 700);
+  } catch (e) { showMsg(false, e.message); }
+}
+
+async function confirmFallbackEpod() {
+  if (!sigPad || sigPad.isEmpty()) return showMsg(false, "Please draw receiver signature first.");
+  const gps = await window.getOptionalGps();
+  const photo = await readCompressedPhoto();
+  const codEl = document.getElementById("drv-cod");
+  const payload = {
+    waybill_or_token: TOKEN,
+    receiver_name: document.getElementById("drv-rec-name").value,
+    signature_base64: sigPad.toDataUrl(),
+    photo_base64: photo,
+    cod_collected: codEl ? parseFloat(codEl.value || "0") : 0,
+    lat: gps ? gps.lat : null,
+    lng: gps ? gps.lng : null,
+    scanned_at: new Date().toISOString(),
+    client_event_id: "epod_" + WB + "_" + Date.now()
+  };
+  if (!navigator.onLine) {
+    await window.OfflineQueue.enqueue("/api/v1/delivery/driver/fallback-epod", payload);
+    return showMsg(true, "Offline: ePOD queued for sync.");
+  }
+  try {
+    await window.apiJson("/api/v1/delivery/driver/fallback-epod", { method: "POST", body: JSON.stringify(payload) });
+    showMsg(true, "ePOD saved & Delivered!");
+    setTimeout(() => location.reload(), 700);
+  } catch (e) { showMsg(false, e.message); }
+}
+
+async function submitFailed() {
+  const gps = await window.getOptionalGps();
+  const payload = {
+    waybill_or_token: TOKEN,
+    reason_code: document.getElementById("fail-reason").value,
+    notes: document.getElementById("fail-notes").value,
+    reattempt_hours: parseInt(document.getElementById("fail-hours").value || "24", 10),
+    lat: gps ? gps.lat : null,
+    lng: gps ? gps.lng : null,
+    scanned_at: new Date().toISOString(),
+    client_event_id: "fail_" + WB + "_" + Date.now()
+  };
+  if (!navigator.onLine) {
+    await window.OfflineQueue.enqueue("/api/v1/delivery/driver/failed", payload);
+    return showMsg(true, "Offline: failed attempt queued.");
+  }
+  try {
+    const d = await window.apiJson("/api/v1/delivery/driver/failed", { method: "POST", body: JSON.stringify(payload) });
+    showMsg(true, "Failed delivery recorded (Attempts: " + d.attempts + (d.rto_triggered ? ", RTO initiated!" : ")"));
+    setTimeout(() => location.reload(), 800);
+  } catch (e) { showMsg(false, e.message); }
+}
+</script>
+{% endblock %}

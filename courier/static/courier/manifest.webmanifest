@@ -1,0 +1,9 @@
+{
+  "name": "SwiftScan TMS",
+  "short_name": "SwiftScan",
+  "start_url": "/driver",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f766e",
+  "description": "Mobile-first courier & 3PL management with native-camera QR scanning"
+}

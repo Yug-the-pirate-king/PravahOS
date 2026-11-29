@@ -1,0 +1,75 @@
+{% extends "courier/base.html" %}
+{% block title %}PravahOS — Mobile Portal{% endblock %}
+{% block courier_content %}
+<div class="card">
+  <h1>Sign In (Persistent Phone Session)</h1>
+  <p class="muted">Once logged in on a phone, native camera QR scans open straight into your role's action buttons.</p>
+  <label for="login-user">Username</label>
+  <input id="login-user" placeholder="e.g. driver_raj">
+  <label for="login-pass">Password</label>
+  <input id="login-pass" type="password" placeholder="demo123">
+  <button class="btn btn-primary btn-block" style="margin-top:10px" onclick="doLogin()">Sign In</button>
+  <div id="login-msg" style="margin-top:8px"></div>
+</div>
+
+{% if demo_mode %}
+<div class="card">
+  <h2>1-Tap Demo Role Switcher</h2>
+  <p class="muted">Tap a persona on each test phone (password for all: <code>demo123</code>):</p>
+  <div class="grid-2 stack-xs" style="margin-top:8px">
+    <button class="btn btn-primary" onclick="demoSwitch('driver_raj', '/driver')">Driver: Raj (BOM)</button>
+    <button class="btn btn-secondary" onclick="demoSwitch('hub_bom', '/hub')">Hub Staff (BOM)</button>
+    <button class="btn btn-outline" onclick="demoSwitch('sender_meera', '/book')">Sender: Meera Retail</button>
+    <button class="btn btn-outline" onclick="demoSwitch('dispatcher', '/exceptions')">Dispatcher</button>
+    <button class="btn btn-outline" onclick="demoSwitch('admin', '/dashboard')">Admin / Finance</button>
+    <a class="btn btn-outline" href="/demo">Open Laptop Demo Console</a>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>Quick Parcel Scan Links &amp; Waybill Lookup</h2>
+  <div class="grid-2">
+    <input id="jump-wb" placeholder="Enter waybill or token">
+    <button class="btn btn-secondary" onclick="window.location='/s/' + document.getElementById('jump-wb').value.trim()">Open /s/{token}</button>
+  </div>
+  <div class="table-wrap" style="margin-top:10px">
+    <table>
+      <thead><tr><th>Waybill</th><th>Status</th><th>Link</th></tr></thead>
+      <tbody>
+        {% for w in recent_waybills %}
+        <tr>
+          <td><strong>{{ w.waybill_number }}</strong></td>
+          <td><span class="badge badge-{{ w.current_status }}">{{ w.current_status }}</span></td>
+          <td>
+            <a href="/s/{{ w.opaque_token }}">Open /s/...</a> |
+            <a href="/api/v1/shipments/{{ w.waybill_number }}/label?fmt=pdf" target="_blank">4x6 Label</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block courier_scripts %}
+<script>
+async function doLogin() {
+  const msg = document.getElementById("login-msg");
+  try {
+    const d = await window.apiJson("/api/v1/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ username: document.getElementById("login-user").value, password: document.getElementById("login-pass").value })
+    });
+    const next = new URLSearchParams(location.search).get("next") || (d.user.role === "driver" ? "/driver" : "/");
+    msg.innerHTML = `<div class="alert alert-ok">Signed in as ${window.escapeHtml(d.user.full_name)} (${d.user.role})</div>`;
+    setTimeout(() => location.href = next.startsWith("/") && !next.startsWith("//") ? next : "/", 400);
+  } catch (e) { msg.innerHTML = `<div class="alert alert-err">${window.escapeHtml(e.message)}</div>`; }
+}
+async function demoSwitch(username, redirectPath) {
+  await window.apiJson("/api/v1/auth/demo-switch", { method: "POST", body: JSON.stringify({ username }) });
+  const next = new URLSearchParams(location.search).get("next") || redirectPath;
+  location.href = next.startsWith("/") && !next.startsWith("//") ? next : "/";
+}
+</script>
+{% endblock %}

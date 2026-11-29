@@ -53,6 +53,15 @@ $(document).ready(function() {
     }
     window.location.replace("{% url 'logistics:confirm_return_waybill' %}?waybill_id=" + checked_waybill.find("[data-wb_id]").attr("data-wb_id"));
   });
+  $("#wb_reprint").click(function() {
+    let checked_waybill = find_datatable_rows_clicked(wb_search_result_table);
+    if (checked_waybill.length !== 1) {
+      mdtoast_error("Please select one waybill to print receipt.");
+      return;
+    }
+    let wb_id = checked_waybill[0].find("[data-wb_id]").attr("data-wb_id");
+    window.open("/api/v1/shipments/" + wb_id + "/receipt?paper=A4", "_blank");
+  });
 });
                 </script>
               {% endblock %}

@@ -28,6 +28,12 @@
                             <li class="nav-item">
                                 <a class="nav-link" id="tabs-waybill-cargo-price-tab" data-toggle="pill" href="#tabs-waybill-cargo-price" role="tab" aria-controls="tabs-waybill-cargo-price" aria-selected="false">COD Status</a>
                             </li>
+                            <li class="nav-item ml-auto p-1">
+                                <a class="btn btn-outline-primary btn-sm" href="/api/v1/shipments/{{ wb.id }}/label?fmt=pdf" target="_blank"><i class="ri-printer-line"></i> 4x6 Label</a>
+                                <a class="btn btn-outline-secondary btn-sm" href="/api/v1/shipments/{{ wb.id }}/receipt?paper=A4" target="_blank"><i class="ri-file-pdf-line"></i> Receipt</a>
+                                <a class="btn btn-outline-info btn-sm" href="/s/{{ wb.id }}" target="_blank"><i class="ri-qr-code-line"></i> Track / QR</a>
+                                <a class="btn btn-outline-success btn-sm" href="/api/v1/delivery/{{ wb.id }}/pod.pdf" target="_blank"><i class="ri-shield-check-line"></i> POD</a>
+                            </li>
                         </ul>
                     </div>
                     <div class="card-body">
