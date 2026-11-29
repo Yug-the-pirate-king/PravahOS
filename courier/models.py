@@ -1,4 +1,5 @@
 from django.db import models
+from django.conf import settings
 from django.utils import timezone
 
 
@@ -22,6 +23,7 @@ class Hub(models.Model):
 
 
 class MobileActor(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="courier_actor")
     ROLES = [
         ("admin", "Admin"),
         ("hub_staff", "Hub Staff"),
@@ -69,6 +71,8 @@ class RateCard(models.Model):
 class Parcel(models.Model):
     """Unified parcel record bridged 1:1 with logistics.Waybill when linked to classic PravahOS ERP."""
 
+    shipment = models.OneToOneField("workspace.Shipment", on_delete=models.PROTECT, null=True, blank=True, related_name="courier_parcel")
+    workspace_origin = models.BooleanField(default=False)
     waybill = models.OneToOneField(
         "logistics.Waybill", on_delete=models.SET_NULL, null=True, blank=True, related_name="courier_parcel"
     )
@@ -172,6 +176,7 @@ class DeliveryAttempt(models.Model):
 
 
 class EPOD(models.Model):
+    workspace_document = models.OneToOneField("workspace.Document", on_delete=models.SET_NULL, null=True, blank=True)
     parcel = models.OneToOneField(Parcel, on_delete=models.CASCADE, related_name="epod")
     scan_event = models.ForeignKey(ScanEvent, on_delete=models.PROTECT)
     verification_method = models.CharField(max_length=32)
@@ -232,6 +237,7 @@ class ManifestItem(models.Model):
 
 
 class ExceptionTicket(models.Model):
+    workspace_incident = models.OneToOneField("workspace.Incident", on_delete=models.SET_NULL, null=True, blank=True)
     ticket_code = models.CharField(max_length=32, unique=True, db_index=True)
     parcel = models.ForeignKey(Parcel, on_delete=models.CASCADE)
     hub = models.ForeignKey(Hub, on_delete=models.SET_NULL, null=True, blank=True)
@@ -269,6 +275,12 @@ class Claim(models.Model):
 
 
 class ShipmentCost(models.Model):
+    def save(self, *args, **kwargs):
+        from django.db import transaction
+        with transaction.atomic():
+            return super().save(*args, **kwargs)
+
+    workspace_cost = models.OneToOneField("workspace.Cost", on_delete=models.SET_NULL, null=True, blank=True)
     parcel = models.ForeignKey(Parcel, on_delete=models.CASCADE)
     manifest = models.ForeignKey(Manifest, on_delete=models.SET_NULL, null=True, blank=True)
     cost_stage = models.CharField(max_length=16)  # ESTIMATED | ACTUAL

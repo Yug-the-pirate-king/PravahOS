@@ -82,6 +82,11 @@ def decode_access_token(token: str) -> Optional[dict]:
 
 
 def get_optional_actor(request) -> Optional[MobileActor]:
+    # A workspace session takes priority over any stale mobile cookie.
+    user = getattr(request, 'user', None)
+    if user is not None and user.is_authenticated:
+        from courier.workspace_bridge import actor_for_user
+        return actor_for_user(user)
     raw_token = None
     auth_hdr = request.META.get("HTTP_AUTHORIZATION", "")
     if auth_hdr.lower().startswith("bearer "):
@@ -93,7 +98,9 @@ def get_optional_actor(request) -> Optional[MobileActor]:
         payload = decode_access_token(raw_token)
         if payload and payload.get("sub"):
             actor = MobileActor.objects.filter(id=int(payload["sub"]), is_active=True).select_related("hub").first()
-            if actor:
+            if actor and (not actor.user_id or actor.user.is_active):
+                if actor.user_id and actor.role == "admin" and not actor.user.is_staff:
+                    return None
                 return actor
 
     # Bridge: if user is signed into classic PravahOS ERP (/tms/login), resolve/provision MobileActor
@@ -101,7 +108,7 @@ def get_optional_actor(request) -> Optional[MobileActor]:
     if erp_sess and erp_sess.get("id"):
         from courier.bridge import ensure_actor_for_erp_user
         from logistics.models import User as ErpUser
-        erp_user = ErpUser.objects.filter(id=erp_sess["id"]).select_related("department").first()
+        erp_user = ErpUser.objects.filter(id=erp_sess["id"], enabled=True).select_related("department").first()
         if erp_user:
             return ensure_actor_for_erp_user(erp_user)
     return None

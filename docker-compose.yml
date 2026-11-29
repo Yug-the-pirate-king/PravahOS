@@ -14,16 +14,23 @@ services:
       DJANGO_TMS_MYSQL_PASSWORD: "toor"
       DJANGO_TMS_MYSQL_HOST: "mysql"
       DJANGO_TMS_MYSQL_PORT: "3306"
-      DEMO_MODE: "true"
+      DEMO_MODE: "false"
     depends_on:
-      - mysql
-      - redis
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
 
   mysql:
     image: mysql:8.0
     environment:
       MYSQL_DATABASE: pravahos
       MYSQL_ROOT_PASSWORD: toor
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-ptoor"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
     volumes:
       - mysql_data:/var/lib/mysql
 

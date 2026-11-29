@@ -63,8 +63,8 @@ async function loadExceptions() {
           <strong>${ex.ticket_code} (${ex.waybill_number})</strong>
           <span class="badge">${ex.exception_type} | ${ex.status} ${ex.escalated ? '| SLA ESCALATED' : ''}</span>
         </div>
-        <p>${ex.title}</p>
-        <div class="muted">${ex.notes.map(n => `[${n.is_customer_visible ? 'Customer' : 'Internal'}] ${n.body}`).join("<br>")}</div>
+        <p>${window.escapeHtml(ex.title)}</p>
+        <div class="muted">${ex.notes.map(n => `[${n.is_customer_visible ? 'Customer' : 'Internal'}] ${window.escapeHtml(n.body)}`).join("<br>")}</div>
         <div class="grid-2" style="margin-top:8px">
           <button class="btn btn-success btn-sm" onclick="resolveExc('${ex.ticket_code}')">Resolve</button>
           <button class="btn btn-outline btn-sm" onclick="fileClaim(${ex.id})">File Claim</button>

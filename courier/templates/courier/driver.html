@@ -65,7 +65,7 @@ async function loadDriverData() {
       <div style="border-bottom:1px solid var(--border);padding:10px 0;display:flex;justify-content:space-between;align-items:center;gap:8px">
         <div>
           <strong>${w.waybill_number}</strong> <span class="badge badge-${w.current_status}">${w.current_status}</span>
-          <div class="muted">${w.receiver_name} | ${w.origin_hub_code}&rarr;${w.dest_hub_code} ${w.is_cod ? '| COD INR ' + w.cod_amount : ''}</div>
+          <div class="muted">${window.escapeHtml(w.receiver_name)} | ${w.origin_hub_code}&rarr;${w.dest_hub_code} ${w.is_cod ? '| COD INR ' + w.cod_amount : ''}</div>
         </div>
         <a class="btn btn-primary btn-sm" href="/s/${w.opaque_token}">Open</a>
       </div>

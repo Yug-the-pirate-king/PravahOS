@@ -7,19 +7,19 @@
 
   <div class="grid-2 stack-xs">
     <div>
-      <label>Scan Action</label>
+      <label for="bulk-event">Scan Action</label>
       <select id="bulk-event">
         <option value="HUB_IN">Hub In</option>
         <option value="HUB_OUT">Hub Out</option>
       </select>
     </div>
     <div>
-      <label>Manifest (optional mismatch check)</label>
+      <label for="bulk-mf">Manifest (optional mismatch check)</label>
       <input id="bulk-mf" placeholder="e.g. MF-BOM-DEL-01">
     </div>
   </div>
 
-  <label>Keyboard-Wedge Bulk Scanner Input (Press Enter per parcel)</label>
+  <label for="bulk-input">Keyboard-Wedge Bulk Scanner Input (Press Enter per parcel)</label>
   <input id="bulk-input" placeholder="Scan barcode or type waybill and press Enter..." autofocus>
   <div class="grid-2" style="margin-top:8px">
     <div class="alert alert-ok" style="margin:0">Scanned Counter: <strong id="bulk-count">0</strong></div>
@@ -76,11 +76,11 @@ async function flushBulkBatch() {
       })
     });
     log.innerHTML = `<div class="alert alert-ok">Processed ${d.succeeded}/${d.total}</div>` +
-      d.results.map(r => `<div class="muted">${r.code}: ${r.ok ? r.current_status : r.message}</div>`).join("");
+      d.results.map(r => `<div class="muted">${window.escapeHtml(r.code)}: ${window.escapeHtml(r.ok ? r.current_status : r.message)}</div>`).join("");
     scannedQueue = [];
     document.getElementById("bulk-count").textContent = "0";
     loadHubData();
-  } catch (e) { log.innerHTML = `<div class="alert alert-err">${e.message}</div>`; }
+  } catch (e) { log.innerHTML = `<div class="alert alert-err">${window.escapeHtml(e.message)}</div>`; }
 }
 
 async function createManifest() {

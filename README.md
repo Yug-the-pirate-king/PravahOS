@@ -23,6 +23,7 @@ PravahOS is a Django logistics management application for air, ocean and road sh
 | Delay intelligence | Import completed delivery history, train logistic regression and inspect model versions, chronological holdout metrics and route warnings. |
 | India / INR accounting | Post balanced journals, configure CGST/SGST/IGST, record partial receipts, credit notes, supplier bills and payments, and reconcile bank CSVs. |
 | Reporting and controls | View trial balance, ledger, profit and loss, balance sheet and current receivables aging; export CSVs and lock accounting periods. |
+| Mobile courier | Book parcels into the workspace; scan pickup and hub events; print QR/barcode labels; capture verified delivery proof; track COD and manifest costs. |
 | Integration foundation | Consume authenticated shipment JSON and an incremental event outbox with stable event keys. |
 
 ## Quick start
@@ -35,11 +36,13 @@ cd PravahOS
 .\start.ps1 -DemoFeatures
 ```
 
-Or launch the **Unified Mobile Scan PWA + Classic Road ERP + Local Demo Mode** in one click / command:
+Or launch the workspace and courier module with local demo data:
 
 ```powershell
 .\start_pravahos.bat
 ```
+
+The regular launcher keeps courier demo tools disabled. The unified demo launcher explicitly enables them on localhost.
 
 Open **[http://127.0.0.1:8000](http://127.0.0.1:8000/)** (Workspace), **[http://127.0.0.1:8000/tms/login](http://127.0.0.1:8000/tms/login)** (Classic Road ERP), or **[http://127.0.0.1:8000/demo](http://127.0.0.1:8000/demo)** (Mobile Scan PWA & OTP Inbox).
 
@@ -172,7 +175,7 @@ Database and document volumes persist across restarts. Stop with `docker compose
 ```powershell
 .\.venv\Scripts\python.exe manage.py check
 .\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run --noinput
-.\.venv\Scripts\python.exe manage.py test workspace
+.\.venv\Scripts\python.exe manage.py test
 ```
 
 The current suite contains **57 tests**, covering customer isolation, document gates, real OCR on generated scans, model training, balanced accounting, GST rounding, receipts, credit notes, bank matching, carrier error handling and network-free simulation. GitHub Actions is configured to run the checks on pushes and pull requests.
@@ -190,6 +193,7 @@ The current suite contains **57 tests**, covering customer isolation, document g
 
 | Guide | Contents |
 |---|---|
+| [Courier integration](docs/COURIER_INTEGRATION.md) | Shared accounts, shipment links, phone workflows, safe database upgrade and notification limitations |
 | [Operations guide](docs/OPERATIONS.md) | Carrier demo, optional DHL setup, OCR, model training, accounting and worker commands |
 | [Requirements and coverage](docs/REQUIREMENTS.md) | How the reference documents map to implemented features and boundaries |
 | [Screenshot notes](screenshots/README.md) | Capture provenance, screens and reproduction steps |

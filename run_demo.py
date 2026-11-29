@@ -23,14 +23,16 @@ def main() -> None:
     (base_dir / "data" / "media").mkdir(parents=True, exist_ok=True)
 
     port = os.environ.get("PORT", "8000")
-    host = os.environ.get("HOST", "0.0.0.0")
+    host = os.environ.get("HOST", "127.0.0.1")
     lan_ip = detect_lan_ip()
 
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "pravahos.settings")
     os.environ.setdefault("DJANGO_TMS_DB_ENGINE", "sqlite")
     os.environ.setdefault("DEMO_MODE", "true")
+    os.environ.setdefault("DJANGO_SQLITE_PATH", str(base_dir / "data" / "courier-demo.sqlite3"))
     if not os.environ.get("BASE_URL") or "127.0.0.1" in os.environ.get("BASE_URL", ""):
         os.environ["BASE_URL"] = f"http://{lan_ip}:{port}"
+    os.environ.setdefault("DJANGO_ALLOWED_HOSTS", f"localhost,127.0.0.1,{lan_ip}")
     base_url = os.environ["BASE_URL"]
 
     import django
@@ -39,7 +41,9 @@ def main() -> None:
     call_command("migrate", verbosity=0)
 
     from courier.seed import seed_unified_demo
+    call_command("seed_workspace", verbosity=0)
     seed_info = seed_unified_demo()
+    call_command("integrate_courier", verbosity=0)
 
     print("=" * 72)
     print("  PravahOS Unified TMS (Desktop ERP + Mobile Scan PWA)")

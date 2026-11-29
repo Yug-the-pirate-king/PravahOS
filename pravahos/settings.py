@@ -64,12 +64,12 @@ DEBUG = os.getenv("DJANGO_DEBUG", os.getenv("DJANGO_TMS_DEBUG", "1")).lower() in
 
 ALLOWED_HOSTS = [
     h.strip()
-    for h in os.getenv("DJANGO_ALLOWED_HOSTS", os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1,testserver,*")).split(",")
+    for h in os.getenv("DJANGO_ALLOWED_HOSTS", os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1,testserver")).split(",")
     if h.strip()
 ]
 
 BASE_URL = os.getenv("BASE_URL", "http://127.0.0.1:8000")
-DEMO_MODE = os.getenv("DEMO_MODE", "True").lower() in ("1", "true", "yes")
+DEMO_MODE = os.getenv("DEMO_MODE", "False").lower() in ("1", "true", "yes")
 OTP_TTL_SECONDS = int(os.getenv("OTP_TTL_SECONDS", "600"))
 HANDSHAKE_TTL_SECONDS = int(os.getenv("HANDSHAKE_TTL_SECONDS", "300"))
 SCAN_GAP_ALERT_MINUTES = int(os.getenv("SCAN_GAP_ALERT_MINUTES", "180"))
@@ -106,6 +106,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'courier.middleware.CourierCsrfMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -165,7 +166,7 @@ if _USE_SQLITE:
     _sqlite_path = Path(
         os.getenv("DJANGO_SQLITE_PATH")
         or os.getenv("DJANGO_TMS_SQLITE_PATH")
-        or (BASE_DIR / "data" / "pravahos.db")
+        or (BASE_DIR / "db.sqlite3")
     )
     _sqlite_path.parent.mkdir(parents=True, exist_ok=True)
     DATABASES = {

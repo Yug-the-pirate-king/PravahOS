@@ -201,5 +201,7 @@ class UnifiedPravahOSTests(TestCase):
 
         # Classic PravahOS ERP login page + all Mobile PWA pages render cleanly
         pub = Client()
-        for path in ["/tms/login", "/mobile-login", "/book", "/driver", "/hub", "/exceptions", "/finance", "/dashboard", "/demo", "/api/v1/docs"]:
+        for path in ["/tms/login", "/mobile-login", "/book", "/driver", "/hub", "/exceptions", "/finance", "/dashboard", "/api/v1/docs"]:
             self.assertEqual(pub.get(path).status_code, 200, f"Failed rendering {path}")
+        self.assertEqual(pub.get("/demo").status_code, 403)
+        self.assertEqual(adm.get("/demo").status_code, 200)

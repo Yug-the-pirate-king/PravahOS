@@ -32,8 +32,10 @@ window.initSignaturePad = function(canvas) {
   if (!canvas) return null;
   const ctx = canvas.getContext("2d");
   const rect = canvas.getBoundingClientRect();
-  canvas.width = Math.max(300, Math.floor(rect.width));
-  canvas.height = 160;
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.round((rect.width || 320) * ratio);
+  canvas.height = Math.round((rect.height || 200) * ratio);
+  ctx.scale(ratio, ratio);
   ctx.strokeStyle = "#0f172a";
   ctx.lineWidth = 2.5;
   ctx.lineCap = "round";
@@ -44,7 +46,7 @@ window.initSignaturePad = function(canvas) {
   function pos(e) {
     const r = canvas.getBoundingClientRect();
     const touch = e.touches ? e.touches[0] : e;
-    return { x: touch.clientX - r.left, y: touch.clientY - r.top };
+    return { x: (touch.clientX - r.left) * (canvas.width / ratio / r.width), y: (touch.clientY - r.top) * (canvas.height / ratio / r.height) };
   }
 
   function start(e) {

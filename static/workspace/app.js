@@ -20,3 +20,18 @@ if (document.querySelector('[data-refresh]')) {
     } catch { document.querySelector('[data-refresh]').textContent = 'Live refresh unavailable. Reload to retry.'; }
   }, 30000);
 }
+const workspaceNav = document.getElementById('workspace-navigation');
+const menuButton = workspaceNav?.querySelector('.mobile-menu');
+if (menuButton) {
+  workspaceNav.dataset.collapsible = 'true';
+  const setMenu = open => {
+    workspaceNav.dataset.open = String(open);
+    menuButton.setAttribute('aria-expanded', String(open));
+  };
+  menuButton.addEventListener('click', () => setMenu(workspaceNav.dataset.open !== 'true'));
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && workspaceNav.dataset.open === 'true') {
+      setMenu(false); menuButton.focus();
+    }
+  });
+}

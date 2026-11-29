@@ -45,22 +45,16 @@ def ensure_actor_for_erp_user(erp_user: ErpUser) -> MobileActor:
     existing = MobileActor.objects.filter(logistics_user=erp_user).first()
     if existing:
         return existing
-    existing_by_uname = MobileActor.objects.filter(username=erp_user.name).first()
-    if existing_by_uname:
-        existing_by_uname.logistics_user = erp_user
-        existing_by_uname.save(update_fields=["logistics_user"])
-        return existing_by_uname
-
     role = "admin" if erp_user.administrator else ("hub_staff" if (erp_user.department.is_branch or erp_user.department.is_goods_yard) else "dispatcher")
     hub = ensure_hub_for_department(erp_user.department)
     return MobileActor.objects.create(
-        username=erp_user.name,
+        username=f"erp_{erp_user.pk}",
         full_name=erp_user.name,
         phone="+919800000000",
         role=role,
         hub=hub,
         logistics_user=erp_user,
-        password_hash=hash_password("demo123"),
+        password_hash=hash_password(None),
     )
 
 

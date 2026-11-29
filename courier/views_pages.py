@@ -9,7 +9,8 @@ from courier.models import DeliveryVerification, EPOD, Hub, Parcel, ScanEvent
 from courier.notifications import build_tracking_url, resolve_base_url
 from courier.security import get_optional_actor
 from courier.state_machine import available_actions_for_role, format_customer_message
-from courier.views_api import _resolve_parcel
+from courier.views_api import _resolve_parcel, _resolve_public_parcel
+from courier.workspace_bridge import can_access
 
 
 def _ctx(request, actor):
@@ -26,7 +27,10 @@ def _ctx(request, actor):
 def mobile_login_page(request):
     actor = get_optional_actor(request)
     ctx = _ctx(request, actor)
-    ctx["recent_waybills"] = Parcel.objects.order_by("-created_at")[:6]
+    ctx["recent_waybills"] = Parcel.objects.none()
+    if actor:
+        qs = Parcel.objects.order_by("-created_at")
+        ctx["recent_waybills"] = [p for p in qs[:100] if can_access(actor, p)][:6]
     return render(request, "courier/login.html", ctx)
 
 
@@ -55,6 +59,10 @@ def dashboard_page(request):
 
 
 def demo_console_page(request):
+    actor = get_optional_actor(request)
+    if not settings.DEMO_MODE or not actor or actor.role != 'admin':
+        from django.http import HttpResponseForbidden
+        return HttpResponseForbidden('Demo console requires a demo administrator.')
     return render(request, "courier/demo_console.html", _ctx(request, get_optional_actor(request)))
 
 
@@ -80,7 +88,7 @@ def webmanifest(request):
 
 def role_aware_scan_landing(request, opaque_token: str):
     """Opening /s/{token} is strictly read-only; never mutates status."""
-    p = _resolve_parcel(opaque_token)
+    p = _resolve_public_parcel(request, opaque_token)
     if not p:
         raise Http404("Parcel not found")
     actor = get_optional_actor(request)
@@ -100,7 +108,7 @@ def role_aware_scan_landing(request, opaque_token: str):
     ]
     scan_url = build_tracking_url(p.opaque_token, request=request)
 
-    if actor and actor.role in {"driver", "hub_staff", "dispatcher", "admin"}:
+    if actor and actor.role in {"driver", "hub_staff", "dispatcher", "admin"} and can_access(actor, p, claim=True):
         ctx = _ctx(request, actor)
         ctx.update({
             "waybill": p,

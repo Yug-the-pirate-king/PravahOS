@@ -4,9 +4,9 @@
 <div class="card">
   <h1>Sign In (Persistent Phone Session)</h1>
   <p class="muted">Once logged in on a phone, native camera QR scans open straight into your role's action buttons.</p>
-  <label>Username</label>
+  <label for="login-user">Username</label>
   <input id="login-user" placeholder="e.g. driver_raj">
-  <label>Password</label>
+  <label for="login-pass">Password</label>
   <input id="login-pass" type="password" placeholder="demo123">
   <button class="btn btn-primary btn-block" style="margin-top:10px" onclick="doLogin()">Sign In</button>
   <div id="login-msg" style="margin-top:8px"></div>
@@ -61,15 +61,15 @@ async function doLogin() {
       method: "POST",
       body: JSON.stringify({ username: document.getElementById("login-user").value, password: document.getElementById("login-pass").value })
     });
-    const next = new URLSearchParams(location.search).get("next") || "/";
-    msg.innerHTML = `<div class="alert alert-ok">Signed in as ${d.user.full_name} (${d.user.role})</div>`;
-    setTimeout(() => location.href = next, 400);
-  } catch (e) { msg.innerHTML = `<div class="alert alert-err">${e.message}</div>`; }
+    const next = new URLSearchParams(location.search).get("next") || (d.user.role === "driver" ? "/driver" : "/");
+    msg.innerHTML = `<div class="alert alert-ok">Signed in as ${window.escapeHtml(d.user.full_name)} (${d.user.role})</div>`;
+    setTimeout(() => location.href = next.startsWith("/") && !next.startsWith("//") ? next : "/", 400);
+  } catch (e) { msg.innerHTML = `<div class="alert alert-err">${window.escapeHtml(e.message)}</div>`; }
 }
 async function demoSwitch(username, redirectPath) {
   await window.apiJson("/api/v1/auth/demo-switch", { method: "POST", body: JSON.stringify({ username }) });
   const next = new URLSearchParams(location.search).get("next") || redirectPath;
-  location.href = next;
+  location.href = next.startsWith("/") && !next.startsWith("//") ? next : "/";
 }
 </script>
 {% endblock %}

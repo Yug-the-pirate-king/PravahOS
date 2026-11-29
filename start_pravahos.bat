@@ -6,17 +6,21 @@ cd /d "%~dp0"
 
 set "PY_EXE=%~dp0.venv\Scripts\python.exe"
 if not exist "%PY_EXE%" (
-    set "PY_EXE=python"
+    python -m venv .venv
+    if errorlevel 1 exit /b 1
 )
+
+"%PY_EXE%" -m pip install -r requirements-local.txt
+if errorlevel 1 exit /b 1
 
 if not defined DJANGO_TMS_DB_ENGINE set "DJANGO_TMS_DB_ENGINE=sqlite"
 if not defined DEMO_MODE set "DEMO_MODE=true"
-if not defined HOST set "HOST=0.0.0.0"
+if not defined HOST set "HOST=127.0.0.1"
 if not defined PORT set "PORT=8000"
 
 if /I "%~1"=="test" (
     echo Running PravahOS automated test suite...
-    "%PY_EXE%" manage.py test courier -v 2
+    "%PY_EXE%" manage.py test -v 2
     goto :done
 )
 

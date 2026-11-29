@@ -1,12 +1,17 @@
 """Unified REST API endpoints (/api/v1/*) for PravahOS Mobile Courier & ERP integration."""
 
 import base64
+import hashlib
+from functools import wraps
+from django.contrib.auth import authenticate, login, logout
+from courier.workspace_bridge import actor_for_user, can_access
 import csv
 from datetime import datetime, timedelta
 from decimal import Decimal
 from io import BytesIO, StringIO
 import json
 import mimetypes
+import math
 import os
 import secrets
 import socket
@@ -77,9 +82,28 @@ def _json_body(request) -> dict:
     if not request.body:
         return {}
     try:
-        return json.loads(request.body.decode("utf-8"))
+        body = json.loads(request.body.decode("utf-8"))
+        return body if isinstance(body, dict) else {}
     except Exception:
         return {}
+
+
+
+def _booking_numbers_error(body):
+    try:
+        for field, default in [('weight_kg',1),('length_cm',20),('width_cm',15),('height_cm',10)]:
+            value = float(body.get(field, default))
+            if not math.isfinite(value) or value <= 0 or value > 100000:
+                return 'Weight and dimensions must be positive finite values within shipment limits.'
+        for field in ['cod_amount','declared_value']:
+            value = float(body.get(field, 0))
+            if not math.isfinite(value) or value < 0 or value > 99999999:
+                return 'COD and declared value must be valid nonnegative INR amounts.'
+        if not 1 <= int(body.get('pieces',1)) <= 10000:
+            return 'Enter between 1 and 10000 pieces.'
+    except (TypeError, ValueError, OverflowError):
+        return 'Enter valid numeric shipment details.'
+    return None
 
 
 def _err(detail: str, status: int = 400) -> JsonResponse:
@@ -103,16 +127,50 @@ def _resolve_parcel(key: str) -> Parcel | None:
     if p:
         return p
     if clean.isdigit():
-        wb = ErpWaybill.objects.filter(id=int(clean)).first()
-        if wb:
-            return ensure_parcel_for_waybill(wb)
+        return Parcel.objects.filter(waybill_id=int(clean)).first()
     return None
+
+
+
+def _resolve_public_parcel(request, key):
+    # Public links must contain the opaque capability, never an enumerable waybill/ID.
+    parcel = Parcel.objects.filter(opaque_token=key).first()
+    if parcel:
+        return parcel
+    actor = get_optional_actor(request)
+    if actor:
+        parcel = _resolve_parcel(key)
+        if parcel and can_access(actor, parcel):
+            return parcel
+    return None
+
+
+def parcel_access(view):
+    @wraps(view)
+    def wrapped(request, key, *args, **kwargs):
+        actor, err = _require_actor(request)
+        if err is not None:
+            return err
+        parcel = _resolve_parcel(key)
+        if not parcel or not can_access(actor, parcel):
+            return _err('Parcel not found', 404)
+        return view(request, key, *args, **kwargs)
+    return wrapped
+
+
+def _demo_admin(request):
+    if not settings.DEMO_MODE:
+        return _err('Demo tools disabled', 403)
+    _, err = _require_actor(request, ('admin',))
+    return err
 
 
 def _serialize_parcel(p: Parcel, request=None) -> dict:
     return {
         "id": p.id,
         "erp_waybill_id": p.waybill_id,
+        "workspace_shipment_id": p.shipment_id,
+        "workspace_url": f"/shipments/{p.shipment_id}/" if p.shipment_id else None,
         "waybill_number": p.waybill_number,
         "opaque_token": p.opaque_token,
         "scan_url": build_tracking_url(p.opaque_token, request=request),
@@ -176,13 +234,29 @@ def auth_login(request):
     body = _json_body(request)
     uname = (body.get("username") or "").strip()
     pw = body.get("password") or ""
-    actor = MobileActor.objects.filter(username=uname, is_active=True).select_related("hub").first()
-    if not actor or not verify_password(pw, actor.password_hash):
-        return _err("Invalid username or password", 401)
+    ip = request.META.get('REMOTE_ADDR', 'unknown')
+    if not rate_limiter.check(f'login:{ip}', 20, 60):
+        return _err('Too many login attempts', 429)
+    user = authenticate(request, username=uname, password=pw)
+    if user:
+        actor = actor_for_user(user)
+        if actor:
+            login(request, user)
+    else:
+        actor = MobileActor.objects.filter(username=uname, is_active=True).select_related('hub', 'user').first()
+        if not actor or (actor.user_id and (not actor.user.is_active or not actor.user.check_password(pw))) or (not actor.user_id and not verify_password(pw, actor.password_hash)):
+            return _err('Invalid username or password', 401)
+        # Clear a previous workspace identity when deliberately logging into a legacy actor.
+        logout(request)
+        from courier.workspace_bridge import provision_actor_user
+        linked_user = provision_actor_user(actor)
+        login(request, linked_user, backend='django.contrib.auth.backends.ModelBackend')
+    if not actor:
+        return _err('Account disabled', 401)
     token = create_access_token(actor)
     record_audit(actor=actor, action="LOGIN", entity_type="actor", entity_id=str(actor.id))
     resp = JsonResponse({"access_token": token, "token_type": "bearer", "user": _actor_dict(actor)})
-    resp.set_cookie(SESSION_COOKIE_NAME, token, httponly=True, samesite="Lax", max_age=168 * 3600, path="/")
+    resp.set_cookie(SESSION_COOKIE_NAME, token, httponly=True, secure=request.is_secure(), samesite="Lax", max_age=168 * 3600, path="/")
     return resp
 
 
@@ -191,19 +265,21 @@ def auth_login(request):
 def auth_demo_switch(request):
     if not getattr(settings, "DEMO_MODE", True):
         return _err("Demo switcher disabled", 403)
+    logout(request)
     body = _json_body(request)
-    actor = MobileActor.objects.filter(username=(body.get("username") or "").strip(), is_active=True).select_related("hub").first()
+    actor = MobileActor.objects.filter(user__isnull=True, username=(body.get("username") or "").strip(), is_active=True).select_related("hub").first()
     if not actor:
         return _err("Demo user not found", 404)
     token = create_access_token(actor)
     resp = JsonResponse({"access_token": token, "token_type": "bearer", "user": _actor_dict(actor)})
-    resp.set_cookie(SESSION_COOKIE_NAME, token, httponly=True, samesite="Lax", max_age=168 * 3600, path="/")
+    resp.set_cookie(SESSION_COOKIE_NAME, token, httponly=True, secure=request.is_secure(), samesite="Lax", max_age=168 * 3600, path="/")
     return resp
 
 
 @csrf_exempt
 @require_POST
 def auth_logout(request):
+    logout(request)
     resp = JsonResponse({"ok": True})
     resp.delete_cookie(SESSION_COOKIE_NAME, path="/")
     return resp
@@ -245,6 +321,9 @@ def list_hubs(request):
 @require_POST
 def quote_shipment(request):
     body = _json_body(request)
+    error = _booking_numbers_error(body)
+    if error:
+        return _err(error, 400)
     orig = Hub.objects.filter(id=body.get("origin_hub_id")).first()
     dest = Hub.objects.filter(id=body.get("dest_hub_id")).first()
     if not orig or not dest:
@@ -265,6 +344,7 @@ def quote_shipment(request):
 
 @csrf_exempt
 @require_http_methods(["GET", "POST"])
+@transaction.atomic
 def shipments_collection(request):
     if request.method == "GET":
         actor, err = _require_actor(request)
@@ -272,9 +352,9 @@ def shipments_collection(request):
             return err
         qs = Parcel.objects.select_related("origin_hub", "dest_hub", "assigned_driver").order_by("-created_at")
         if actor.role == "sender":
-            qs = qs.filter(Q(sender_actor=actor) | Q(sender_phone=actor.phone))
+            qs = qs.filter(Q(sender_actor=actor) | Q(shipment__customer__user_id=actor.user_id)) if actor.user_id else qs.filter(sender_actor=actor)
         elif actor.role == "driver":
-            qs = qs.filter(Q(assigned_driver=actor) | Q(current_status="BOOKED"))
+            qs = qs.filter(Q(assigned_driver=actor) | Q(assigned_driver__isnull=True, current_status="BOOKED"))
         status_f = request.GET.get("status")
         if status_f:
             qs = qs.filter(current_status=status_f)
@@ -284,12 +364,22 @@ def shipments_collection(request):
         return JsonResponse([_serialize_parcel(p, request) for p in qs[:100]], safe=False)
 
     # POST: Create booking + bridged logistics.Waybill
-    actor = get_optional_actor(request)
+    actor, err = _require_actor(request, ("sender", "dispatcher", "hub_staff"))
+    if err is not None:
+        return err
     body = _json_body(request)
+    error = _booking_numbers_error(body)
+    if error:
+        return _err(error, 400)
     idem = body.get("idempotency_key")
+    if idem:
+        idem = hashlib.sha256(f"booking:{actor.pk}:{idem}".encode()).hexdigest()
+    payload_hash = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
     if idem:
         rec = IdempotencyRecord.objects.filter(idem_key=idem).first()
         if rec:
+            if rec.endpoint != 'booking:' + payload_hash:
+                return _err('This booking key was already used with different details.', 409)
             return HttpResponse(rec.response_json, content_type="application/json", status=rec.status_code)
 
     orig = Hub.objects.filter(id=body.get("origin_hub_id")).first()
@@ -427,22 +517,25 @@ def shipments_collection(request):
 
     send_demo_notification(parcel=p, template_key="BOOKED", recipient_phone=p.receiver_phone, recipient_name=p.receiver_name, request=request)
     record_audit(actor=actor, action="BOOK_SHIPMENT", entity_type="parcel", entity_id=p.waybill_number)
+    from courier.workspace_bridge import sync_parcel
+    sync_parcel(p)
     res_body = _serialize_parcel(p, request)
     if idem:
-        IdempotencyRecord.objects.create(idem_key=idem, endpoint="POST /api/v1/shipments", status_code=201, response_json=json.dumps(res_body))
+        IdempotencyRecord.objects.create(idem_key=idem, endpoint="booking:" + payload_hash, status_code=201, response_json=json.dumps(res_body))
     event_bus.publish("shipment_booked", res_body, opaque_token=p.opaque_token)
     return JsonResponse(res_body, status=201)
 
 
 @require_GET
 def shipment_qr_svg(request, key: str):
-    p = _resolve_parcel(key)
+    p = _resolve_public_parcel(request, key)
     if not p:
         return _err("Waybill not found", 404)
     return HttpResponse(qr_to_svg(build_tracking_url(p.opaque_token, request=request)), content_type="image/svg+xml")
 
 
 @require_GET
+@parcel_access
 def shipment_barcode_svg(request, key: str):
     p = _resolve_parcel(key)
     if not p:
@@ -451,6 +544,7 @@ def shipment_barcode_svg(request, key: str):
 
 
 @require_GET
+@parcel_access
 def shipment_label(request, key: str):
     p = _resolve_parcel(key)
     if not p:
@@ -480,6 +574,7 @@ def shipment_label(request, key: str):
 
 
 @require_GET
+@parcel_access
 def shipment_receipt(request, key: str):
     p = _resolve_parcel(key)
     if not p:
@@ -518,9 +613,19 @@ def bulk_manifest_labels(request, manifest_code: str):
 # =============================================================================
 
 def _execute_scan(parcel: Parcel, actor: MobileActor, body: dict, request) -> tuple[dict, int]:
+    if not can_access(actor, parcel, claim=body.get("event_type") == "PICKED_UP"):
+        return {"detail": "Parcel access denied"}, 403
+    if parcel.workspace_origin and body.get('event_type') in {'PICKED_UP','HUB_OUT','OUT_FOR_DELIVERY'}:
+        from workspace.services import compliance
+        if compliance(parcel.shipment):
+            return {'detail':'Approve required workspace documents before dispatch.'}, 400
+        if parcel.shipment.status == 'cancelled':
+            return {'detail':'The workspace shipment is cancelled.'}, 409
     client_event_id = body.get("client_event_id")
     if client_event_id:
         dup = ScanEvent.objects.filter(client_event_id=client_event_id).first()
+        if dup and (dup.parcel_id != parcel.pk or dup.scanned_by_id != (actor.pk if actor else None) or not dup.is_valid):
+            return {"detail": "Event ID conflicts with a different or rejected action"}, 409
         if dup:
             return {"ok": True, "idempotent_replay": True, "waybill_number": parcel.waybill_number, "current_status": parcel.current_status, "scan_event_id": dup.id}, 200
 
@@ -655,8 +760,9 @@ def _execute_scan(parcel: Parcel, actor: MobileActor, body: dict, request) -> tu
 
 @require_GET
 def scan_context(request, token: str):
+    actor = get_optional_actor(request)
     p = _resolve_parcel(token)
-    if not p:
+    if not p or not can_access(actor, p, claim=True):
         return _err("Parcel not found", 404)
     actor = get_optional_actor(request)
     role = actor.role if actor else "public"
@@ -672,6 +778,7 @@ def scan_context(request, token: str):
 
 @csrf_exempt
 @require_POST
+@transaction.atomic
 def record_scan(request):
     actor, err = _require_actor(request)
     if err:
@@ -686,6 +793,7 @@ def record_scan(request):
 
 @csrf_exempt
 @require_POST
+@transaction.atomic
 def bulk_scan(request):
     actor, err = _require_actor(request, ("hub_staff", "dispatcher", "admin"))
     if err:
@@ -721,9 +829,12 @@ def _decode_b64(b64_str: str | None) -> bytes | None:
         return None
 
 
+@transaction.atomic
 def _finalize_delivery(parcel: Parcel, *, actor: MobileActor | None, actor_role: str, verification_method: str, receiver_name: str, cod_collected: float, sig_bytes: bytes | None, photo_bytes: bytes | None, lat=None, lng=None, scanned_at=None, is_offline_sync=False, client_event_id=None, request=None) -> tuple[dict, int]:
     if client_event_id:
         dup = ScanEvent.objects.filter(client_event_id=client_event_id).first()
+        if dup and (dup.parcel_id != parcel.pk or dup.scanned_by_id != (actor.pk if actor else None) or not dup.is_valid):
+            return {"detail": "Event ID conflicts with a different or rejected action"}, 409
         if dup:
             return {"ok": True, "idempotent_replay": True, "waybill_number": parcel.waybill_number, "current_status": parcel.current_status}, 200
 
@@ -804,11 +915,13 @@ def _finalize_delivery(parcel: Parcel, *, actor: MobileActor | None, actor_role:
 @csrf_exempt
 @require_POST
 def request_otp(request):
+    if not settings.DEMO_MODE:
+        return _err('OTP delivery is unavailable until a real notification provider is configured. Use signature ePOD.', 503)
     ip = request.META.get("REMOTE_ADDR", "unknown")
     if not rate_limiter.check(f"otp_req:{ip}", 10, 60):
         return _err("Too many OTP requests", 429)
     body = _json_body(request)
-    p = _resolve_parcel(body.get("waybill_or_token", ""))
+    p = _resolve_public_parcel(request, body.get("waybill_or_token", ""))
     if not p:
         return _err("Waybill not found", 404)
     if p.current_status != "OUT_FOR_DELIVERY":
@@ -819,13 +932,14 @@ def request_otp(request):
     DeliveryVerification.objects.create(parcel=p, method="OTP", code_hash=hash_otp(otp, p.opaque_token), issued_by=actor, target_phone=p.receiver_phone, expires_at=timezone.now() + timedelta(seconds=ttl))
     send_demo_notification(parcel=p, template_key="DELIVERY_OTP", recipient_phone=p.receiver_phone, recipient_name=p.receiver_name, channel=body.get("channel", "WHATSAPP"), otp_code=otp, request=request)
     res = {"ok": True, "waybill_number": p.waybill_number, "expires_in_seconds": ttl}
-    if getattr(settings, "DEMO_MODE", True):
+    if actor and can_access(actor, p):
         res["demo_otp_hint"] = otp
     return JsonResponse(res)
 
 
 @csrf_exempt
 @require_POST
+@transaction.atomic
 def driver_confirm_otp(request):
     actor, err = _require_actor(request, ("driver",))
     if err:
@@ -836,6 +950,8 @@ def driver_confirm_otp(request):
     p = _resolve_parcel(body.get("waybill_or_token", ""))
     if not p:
         return _err("Waybill not found", 404)
+    if not can_access(actor, p):
+        return _err("Parcel is not assigned to this driver", 403)
     dv = DeliveryVerification.objects.filter(parcel=p, method="OTP", used_at__isnull=True).order_by("-created_at").first()
     if not dv or dv.expires_at < timezone.now():
         return _err("No active OTP found or OTP expired", 400)
@@ -868,11 +984,12 @@ def driver_confirm_otp(request):
 
 @csrf_exempt
 @require_POST
+@transaction.atomic
 def receiver_confirm_otp(request, opaque_token: str):
     ip = request.META.get("REMOTE_ADDR", "unknown")
     if not rate_limiter.check(f"rec_otp:{ip}:{opaque_token}", 8, 120):
         return _err("Too many OTP attempts", 429)
-    p = _resolve_parcel(opaque_token)
+    p = _resolve_public_parcel(request, opaque_token)
     if not p:
         return _err("Waybill not found", 404)
     body = _json_body(request)
@@ -901,6 +1018,8 @@ def issue_handshake_qr(request, key: str):
     p = _resolve_parcel(key)
     if not p:
         return _err("Waybill not found", 404)
+    if not can_access(actor, p):
+        return _err("Parcel is not assigned to this driver", 403)
     if p.current_status != "OUT_FOR_DELIVERY":
         return _err("Parcel must be OUT_FOR_DELIVERY to issue Handshake QR", 400)
     hs_tok = generate_opaque_token(24)
@@ -919,6 +1038,7 @@ def handshake_qr_svg(request, handshake_token: str):
 
 @csrf_exempt
 @require_POST
+@transaction.atomic
 def confirm_handshake(request, handshake_token: str):
     dv = DeliveryVerification.objects.filter(handshake_token=handshake_token, method="QR_HANDSHAKE").select_related("parcel").first()
     if not dv:
@@ -936,6 +1056,7 @@ def confirm_handshake(request, handshake_token: str):
 
 @csrf_exempt
 @require_POST
+@transaction.atomic
 def driver_fallback_epod(request):
     actor, err = _require_actor(request, ("driver",))
     if err:
@@ -944,6 +1065,8 @@ def driver_fallback_epod(request):
     p = _resolve_parcel(body.get("waybill_or_token", ""))
     if not p:
         return _err("Waybill not found", 404)
+    if not can_access(actor, p):
+        return _err("Parcel is not assigned to this driver", 403)
     sig_bytes = _decode_b64(body.get("signature_base64"))
     if not sig_bytes:
         return _err("Signature image is required for fallback ePOD", 400)
@@ -967,6 +1090,7 @@ def driver_fallback_epod(request):
 
 @csrf_exempt
 @require_POST
+@transaction.atomic
 def driver_failed_delivery(request):
     actor, err = _require_actor(request, ("driver",))
     if err:
@@ -975,9 +1099,15 @@ def driver_failed_delivery(request):
     p = _resolve_parcel(body.get("waybill_or_token", ""))
     if not p:
         return _err("Waybill not found", 404)
+    if not can_access(actor, p):
+        return _err("Parcel is not assigned to this driver", 403)
     cid = body.get("client_event_id")
-    if cid and ScanEvent.objects.filter(client_event_id=cid).exists():
-        return JsonResponse({"ok": True, "idempotent_replay": True, "current_status": p.current_status})
+    if cid:
+        previous = ScanEvent.objects.filter(client_event_id=cid).first()
+        if previous and (previous.parcel_id != p.pk or previous.scanned_by_id != actor.pk or not previous.is_valid or previous.event_type != 'DELIVERY_FAILED'):
+            return _err('Event ID conflicts with a different action', 409)
+        if previous:
+            return JsonResponse({'ok': True, 'idempotent_replay': True, 'current_status': p.current_status})
 
     chk = validate_scan_transition(p, "DELIVERY_FAILED", "driver")
     if not chk.ok:
@@ -1012,6 +1142,7 @@ def driver_failed_delivery(request):
 
 
 @require_GET
+@parcel_access
 def download_pod_pdf(request, key: str):
     p = _resolve_parcel(key)
     if not p:
@@ -1034,7 +1165,7 @@ def public_tracking_json(request, key: str):
     ip = request.META.get("REMOTE_ADDR", "unknown")
     if not rate_limiter.check(f"track:{ip}", 120, 60):
         return _err("Too many requests", 429)
-    p = _resolve_parcel(key)
+    p = _resolve_public_parcel(request, key)
     if not p:
         return _err("Tracking code not found", 404)
     lang = request.GET.get("lang", "en")
@@ -1071,6 +1202,8 @@ def public_tracking_json(request, key: str):
 
 @require_GET
 def tracking_sse(request, opaque_token: str):
+    if not Parcel.objects.filter(opaque_token=opaque_token).exists():
+        return _err("Tracking code not found", 404)
     return StreamingHttpResponse(event_bus.stream_token(opaque_token), content_type="text/event-stream")
 
 
@@ -1080,7 +1213,7 @@ def report_problem(request, key: str):
     ip = request.META.get("REMOTE_ADDR", "unknown")
     if not rate_limiter.check(f"report:{ip}", 10, 300):
         return _err("Too many reports", 429)
-    p = _resolve_parcel(key)
+    p = _resolve_public_parcel(request, key)
     if not p:
         return _err("Waybill not found", 404)
     body = _json_body(request)
@@ -1112,7 +1245,7 @@ def report_problem(request, key: str):
 @require_http_methods(["GET", "POST"])
 def manifests_collection(request):
     if request.method == "GET":
-        actor, err = _require_actor(request)
+        actor, err = _require_actor(request, ("admin", "dispatcher", "hub_staff", "driver"))
         if err:
             return err
         qs = Manifest.objects.select_related("origin_hub", "dest_hub", "driver").order_by("-created_at")
@@ -1200,7 +1333,7 @@ def scan_gap_alerts(request):
 @csrf_exempt
 @require_http_methods(["GET", "POST"])
 def exceptions_collection(request):
-    actor, err = _require_actor(request)
+    actor, err = _require_actor(request, ("admin", "dispatcher", "hub_staff"))
     if err:
         return err
     if request.method == "GET":
@@ -1267,7 +1400,7 @@ def create_claim(request):
         return err
     body = _json_body(request)
     ex = ExceptionTicket.objects.filter(id=body.get("exception_id")).select_related("parcel").first()
-    if not ex:
+    if not ex or not can_access(actor, ex.parcel):
         return _err("Exception not found", 404)
     code = f"CLM-{timezone.now().strftime('%y%m%d')}-{Claim.objects.count() + 1:03d}"
     clm = Claim.objects.create(claim_code=code, exception=ex, parcel=ex.parcel, declared_value=ex.parcel.declared_value, claimed_amount=Decimal(str(body.get("claimed_amount", 0))), insurance_policy_ref=body.get("insurance_policy_ref", "INS-CARGO-2026"))
@@ -1312,6 +1445,7 @@ def finance_pnl(request):
 
 @csrf_exempt
 @require_POST
+@transaction.atomic
 def allocate_manifest_cost(request):
     actor, err = _require_actor(request, ("admin", "dispatcher"))
     if err:
@@ -1323,14 +1457,31 @@ def allocate_manifest_cost(request):
     parcels = [i.parcel for i in mf.items.select_related("parcel")]
     if not parcels:
         return _err("Manifest has no parcels", 400)
-    total_wt = sum(max(p.chargeable_weight_kg, 0.5) for p in parcels)
-    total_cost = float(body.get("total_linehaul_cost", 0))
-    allocs = []
-    for p in parcels:
-        share = round(total_cost * (max(p.chargeable_weight_kg, 0.5) / total_wt), 2)
-        ShipmentCost.objects.create(parcel=p, manifest=mf, cost_stage="ACTUAL", category="LINEHAUL", amount=Decimal(str(share)), notes=f"Allocated from {mf.manifest_code}", created_by=actor)
-        allocs.append({"waybill_number": p.waybill_number, "allocated_cost": share})
-    return JsonResponse({"ok": True, "manifest_code": mf.manifest_code, "allocations": allocs})
+    from workspace.models import AccountingProfile
+    profile = AccountingProfile.objects.first()
+    if profile and profile.closed_through and profile.closed_through >= timezone.localdate():
+        return _err('The accounting period is closed.', 400)
+    try:
+        total_cost = Decimal(str(body.get('total_linehaul_cost', 0))).quantize(Decimal('0.01'))
+        if not total_cost.is_finite() or total_cost <= 0:
+            raise ValueError()
+    except (ValueError, ArithmeticError):
+        return _err('Enter a positive linehaul cost.', 400)
+    existing = list(ShipmentCost.objects.filter(manifest=mf, cost_stage='ACTUAL', category='LINEHAUL'))
+    if existing:
+        if sum((cost.amount for cost in existing), Decimal(0)) != total_cost:
+            return _err('This manifest already has an allocation. Review existing expenses before changing it.', 409)
+        return JsonResponse({'ok':True, 'idempotent_replay':True, 'manifest_code':mf.manifest_code,
+            'allocations':[{'waybill_number':cost.parcel.waybill_number,'allocated_cost':float(cost.amount)} for cost in existing]})
+    total_wt = sum((Decimal(str(max(p.chargeable_weight_kg, 0.5))) for p in parcels), Decimal(0))
+    allocs, remaining = [], total_cost
+    for index, p in enumerate(parcels):
+        share = remaining if index == len(parcels)-1 else (total_cost * Decimal(str(max(p.chargeable_weight_kg, 0.5))) / total_wt).quantize(Decimal('0.01'))
+        remaining -= share
+        ShipmentCost.objects.create(parcel=p, manifest=mf, cost_stage='ACTUAL', category='LINEHAUL', amount=share,
+            notes=f'Allocated from {mf.manifest_code}', created_by=actor)
+        allocs.append({'waybill_number':p.waybill_number, 'allocated_cost':float(share)})
+    return JsonResponse({'ok':True, 'manifest_code':mf.manifest_code, 'allocations':allocs})
 
 
 @require_GET
@@ -1416,7 +1567,7 @@ def finance_export(request):
 
 @require_GET
 def kpi_summary(request):
-    _, err = _require_actor(request)
+    _, err = _require_actor(request, ("admin", "dispatcher", "hub_staff"))
     if err:
         return err
     parcels = list(Parcel.objects.all())
@@ -1457,7 +1608,7 @@ def kpi_summary(request):
 
 @require_GET
 def demo_route_plan(request):
-    _, err = _require_actor(request)
+    _, err = _require_actor(request, ("admin", "dispatcher", "hub_staff"))
     if err:
         return err
     prio = {"OUT_FOR_DELIVERY": 1, "FAILED_DELIVERY": 2, "BOOKED": 3, "PICKED_UP": 4}
@@ -1488,6 +1639,9 @@ def signed_media(request, file_key: str):
 
 @require_GET
 def demo_inbox(request):
+    err = _demo_admin(request)
+    if err is not None:
+        return err
     if not getattr(settings, "DEMO_MODE", True):
         return _err("Demo inbox disabled", 403)
     msgs = DemoMessage.objects.order_by("-created_at")[:50]
@@ -1499,26 +1653,34 @@ def demo_inbox(request):
 
 @require_GET
 def demo_live_events(request):
+    err = _demo_admin(request)
+    if err is not None:
+        return err
     return JsonResponse({"events": event_bus.recent_events()})
 
 
 @require_GET
 def demo_events_stream(request):
+    err = _demo_admin(request)
+    if err is not None:
+        return err
     return StreamingHttpResponse(event_bus.stream_global(), content_type="text/event-stream")
 
 
 @csrf_exempt
 @require_POST
 def demo_reset(request):
-    if not getattr(settings, "DEMO_MODE", True):
-        return _err("Reset disabled", 403)
-    info = reset_and_seed_all(request=request)
-    event_bus.publish("demo_reset", info)
-    return JsonResponse({"ok": True, **info})
+    err = _demo_admin(request)
+    if err is not None:
+        return err
+    return _err('Reset is disabled for integrated workspace data. Use a separate disposable demo database.', 409)
 
 
 @require_GET
 def demo_checklist(request):
+    err = _demo_admin(request)
+    if err is not None:
+        return err
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         s.settimeout(0.3)

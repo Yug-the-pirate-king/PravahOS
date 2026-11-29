@@ -29,7 +29,7 @@
     .msg-ok{background:#dcfce7;color:#14532d}
     .msg-err{background:#fee2e2;color:#7f1d1d}
   </style>
-</head>
+<script src="/static/courier/js/csrf.js"></script></head>
 <body>
   <header class="top">
     <strong>{{ app_name }}</strong>
@@ -123,7 +123,7 @@
       const box = document.getElementById("qr-box");
       box.classList.toggle("hide");
       const img = document.getElementById("qr-img");
-      if (!img.src) img.src = "/api/v1/shipments/" + WB + "/qr.svg";
+      if (!img.src) img.src = "/api/v1/shipments/" + TOKEN + "/qr.svg";
     }
     async function reqOtp() {
       const m = document.getElementById("otp-msg");
@@ -169,7 +169,7 @@
         badge.textContent = d.current_status;
         badge.className = "badge badge-" + d.current_status;
         const ul = document.getElementById("timeline-list");
-        ul.innerHTML = d.timeline.map(ev => `<li><strong>${ev.message}</strong><div class="mut">${ev.timestamp.slice(0,16).replace('T',' ')} UTC ${ev.hub_code ? '| '+ev.hub_code : ''}</div></li>`).join("");
+        ul.innerHTML = d.timeline.map(ev => `<li><strong>${window.escapeHtml(ev.message)}</strong><div class="mut">${ev.timestamp.slice(0,16).replace('T',' ')} UTC ${ev.hub_code ? '| '+ev.hub_code : ''}</div></li>`).join("");
       } catch(_) {}
     }
     try {

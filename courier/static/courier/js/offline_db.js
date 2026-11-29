@@ -1,5 +1,7 @@
 /* IndexedDB Offline Queue for Driver confirmations, photos, and signatures */
-const DB_NAME = "swiftscan_offline";
+// Keep pending actions isolated by authenticated actor, never replay as another user.
+const ACTOR_ID = document.body.dataset.actorId;
+const DB_NAME = 'pravah_courier_offline_' + (ACTOR_ID || 'signed_out');
 const STORE = "pending_actions";
 
 function openOfflineDb() {
@@ -18,10 +20,12 @@ function openOfflineDb() {
 
 window.OfflineQueue = {
   async enqueue(endpoint, body) {
+    if (!ACTOR_ID) throw new Error("Sign in before queueing delivery actions.");
     const client_event_id = body.client_event_id || ("evt_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8));
     const item = {
       client_event_id,
       endpoint,
+      actor_id: ACTOR_ID,
       body: {
         ...body,
         client_event_id,
@@ -63,7 +67,11 @@ window.OfflineQueue = {
   },
 
   async syncAll() {
-    if (!navigator.onLine) return { synced: 0, remaining: (await this.list()).length };
+    if (!ACTOR_ID || !navigator.onLine) return { synced: 0, remaining: (await this.list()).length };
+    const me = await fetch('/api/v1/auth/me').then(response => response.json());
+    if (!me.authenticated || String(me.user.id) !== ACTOR_ID) {
+      return {synced: 0, remaining: (await this.list()).length};
+    }
     const items = await this.list();
     let synced = 0;
     for (const item of items) {
@@ -73,7 +81,8 @@ window.OfflineQueue = {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(item.body)
         });
-        if (resp.ok || resp.status === 409) {
+        const result = await resp.json().catch(() => ({}));
+        if (resp.ok && (result.ok === true || result.duplicate === true)) {
           await this.remove(item.client_event_id);
           synced += 1;
         }

@@ -4,7 +4,7 @@
 <div class="card">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
     <h1>Laptop Local Demo Console</h1>
-    <button class="btn btn-danger btn-sm" onclick="resetDemo()">Reset Demo Data</button>
+    <span class="muted">Integrated workspace data is preserved.</span>
   </div>
   <div id="checklist-box" class="muted">Checking network &amp; BASE_URL...</div>
 </div>
@@ -28,19 +28,13 @@
 {% endblock %}
 {% block scripts %}
 <script>
-async function resetDemo() {
-  if (!confirm("Reset database to fresh seeded demo state?")) return;
-  await window.apiJson("/api/v1/demo/reset", { method: "POST" });
-  loadConsole();
-}
-
 async function loadInbox() {
   const msgs = await window.apiJson("/api/v1/demo/inbox");
   document.getElementById("demo-inbox").innerHTML = msgs.map(m => `
     <div style="padding:8px 0;border-bottom:1px solid var(--border)">
-      <strong>[${m.channel}] ${m.template_key}</strong> &rarr; ${m.recipient_phone}
+      <strong>[${m.channel}] ${m.template_key}</strong> &rarr; ${window.escapeHtml(m.recipient_phone)}
       ${m.otp_code ? `<span class="badge badge-OUT_FOR_DELIVERY">OTP: ${m.otp_code}</span>` : ''}
-      <div>${m.body}</div>
+      <div>${window.escapeHtml(m.body)}</div>
     </div>
   `).join("");
 }

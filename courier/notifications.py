@@ -32,6 +32,8 @@ def send_demo_notification(
     extra_text: str = "",
     request=None,
 ) -> DemoMessage:
+    if not settings.DEMO_MODE:
+        return None
     track_url = build_tracking_url(parcel.opaque_token, request=request)
     templates = {
         "BOOKED": f"Shipment {parcel.waybill_number} created. Track & view QR: {track_url}",
@@ -67,6 +69,7 @@ def send_demo_notification(
             "tracking_url": track_url,
             "body": body,
         },
-        opaque_token=parcel.opaque_token,
+        # OTP messages must never enter the public tracking stream.
+        opaque_token=None,
     )
     return msg

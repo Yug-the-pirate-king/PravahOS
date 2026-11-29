@@ -240,3 +240,26 @@ th { font-weight: 700; color: var(--muted); }
 
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .hidden { display: none !important; }
+/* Phones: keep controls reachable and let only tables scroll sideways. */
+.container,.card,.grid-2>*,.grid-3>*{min-width:0}
+.card,.alert,.timeline,.mono{overflow-wrap:anywhere}
+img,video,canvas{max-width:100%}
+input,select,textarea{max-width:100%;min-width:0;font-size:16px}
+button,.btn,.pill-chip,.nav-strip a{min-height:44px;touch-action:manipulation}
+.table-wrap{max-width:100%;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.table-wrap table{min-width:560px}
+.nav-strip{scrollbar-width:thin}
+@media(max-width:600px){
+ .topbar{position:relative;flex-wrap:wrap;padding:12px 14px;gap:10px}
+ .topbar .brand{font-size:1.15rem}.topbar-tools{width:100%;gap:6px}
+ .topbar-tools>span:last-child{margin-left:auto;max-width:100%;overflow-wrap:anywhere}
+ .nav-strip{position:sticky;top:0;z-index:20;padding:8px 12px;box-shadow:0 3px 8px #0f172a18}
+ .container{padding:14px 12px calc(24px + env(safe-area-inset-bottom))}
+ .card{padding:16px;border-radius:14px}h1{font-size:1.5rem;line-height:1.25}h2{font-size:1.15rem}
+ .grid-2,.grid-3{grid-template-columns:minmax(0,1fr)}
+ .btn{white-space:normal;text-align:center}.sig-pad{height:200px}.pill-chip{font-size:.8rem}
+ .row{flex-wrap:wrap;gap:10px}.row>*{min-width:0}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important}}
+
+.btn-sm{flex-shrink:0;min-width:70px;overflow-wrap:normal;word-break:normal}

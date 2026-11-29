@@ -85,7 +85,7 @@ This is an INR bookkeeping subsystem, not multi-currency revaluation, payroll, d
 ```powershell
 python manage.py check
 python manage.py makemigrations --check --dry-run --noinput
-python manage.py test workspace
+python manage.py test
 ```
 
 Docker is optional. OCR's native Linux libraries are installed in the image. Docker Desktop was unavailable in this execution environment, so the image/Compose deployment was not run here.

@@ -1,17 +1,17 @@
 {% extends "courier/base.html" %}
 {% block title %}Book Shipment | {{ app_name }}{% endblock %}
 {% block content %}
-<div class="card">
+<form class="card" onsubmit="event.preventDefault(); submitBooking()">
   <h1 data-i18n="book_shipment">Book Shipment</h1>
   <div class="grid-2 stack-xs">
     <div>
-      <label>Origin Hub</label>
+      <label for="b-orig">Origin Hub</label>
       <select id="b-orig">
         {% for h in hubs %}<option value="{{ h.id }}">{{ h.code }} - {{ h.city }}</option>{% endfor %}
       </select>
     </div>
     <div>
-      <label>Destination Hub</label>
+      <label for="b-dest">Destination Hub</label>
       <select id="b-dest">
         {% for h in hubs %}<option value="{{ h.id }}" {% if forloop.counter == 3 %}selected{% endif %}>{{ h.code }} - {{ h.city }}</option>{% endfor %}
       </select>
@@ -20,30 +20,30 @@
 
   <div class="grid-2 stack-xs">
     <div>
-      <label>Sender Name</label>
-      <input id="b-sname" value="{{ user.full_name|default:'Meera Retail Pvt Ltd' }}">
-      <label>Sender Phone</label>
-      <input id="b-sphone" value="{{ user.phone|default:'+919800000021' }}">
-      <label>Sender Address</label>
-      <input id="b-saddr" value="Unit 14, Lower Parel, Mumbai 400013">
+      <label for="b-sname">Sender Name</label>
+      <input id="b-sname" required value="{{ user.full_name|default:'' }}">
+      <label for="b-sphone">Sender Phone</label>
+      <input id="b-sphone" required type="tel" inputmode="tel" value="{{ user.phone|default:'' }}">
+      <label for="b-saddr">Sender Address</label>
+      <input id="b-saddr" required value="{% if demo_mode %}Unit 14, Lower Parel, Mumbai 400013{% endif %}">
     </div>
     <div>
-      <label>Receiver Name</label>
-      <input id="b-rname" placeholder="Receiver full name">
-      <label>Receiver Phone</label>
-      <input id="b-rphone" placeholder="+9198...">
-      <label>Receiver Address</label>
-      <input id="b-raddr" placeholder="Street, city, pin">
+      <label for="b-rname">Receiver Name</label>
+      <input id="b-rname" required placeholder="Receiver full name">
+      <label for="b-rphone">Receiver Phone</label>
+      <input id="b-rphone" required type="tel" inputmode="tel" placeholder="+9198...">
+      <label for="b-raddr">Receiver Address</label>
+      <input id="b-raddr" required placeholder="Street, city, pin">
     </div>
   </div>
 
   <div class="grid-2">
     <div>
-      <label>Weight (kg)</label>
-      <input id="b-wt" type="number" step="0.1" value="1.5" onchange="calcQuote()">
+      <label for="b-wt">Weight (kg)</label>
+      <input id="b-wt" required min="0.01" type="number" step="0.01" value="1.5" onchange="calcQuote()">
     </div>
     <div>
-      <label>Service Type</label>
+      <label for="b-svc">Service Type</label>
       <select id="b-svc" onchange="calcQuote()">
         <option value="express">Express</option>
         <option value="standard">Standard</option>
@@ -55,21 +55,23 @@
 
   <div class="grid-2">
     <div>
-      <label>COD Amount (0 = Prepaid)</label>
+      <label for="b-cod">COD Amount (0 = Prepaid)</label>
       <input id="b-cod" type="number" step="1" value="0" onchange="calcQuote()">
     </div>
     <div>
-      <label>Declared Value (INR)</label>
+      <label for="b-val">Declared Value (INR)</label>
       <input id="b-val" type="number" step="1" value="2500">
     </div>
   </div>
 
   <div id="quote-box" class="alert alert-ok" style="margin-top:10px">Estimated Quote: calculating...</div>
-  <button class="btn btn-primary btn-block" onclick="submitBooking()">Create Waybill &amp; Generate QR</button>
+  <button class="btn btn-primary btn-block" type="submit" id="create-booking">Create Waybill &amp; Generate QR</button>
   <div id="book-err" style="margin-top:8px"></div>
-</div>
+</form>
 
 <div class="card hidden" id="booked-result">
+  <a id="workspace-shipment" class="btn btn-outline" href="/shipments/">Open workspace shipment</a>
+  <a class="btn btn-outline" href="/book">Create another booking</a>
   <h2>Parcel Ready — Show My QR</h2>
   <p class="muted">Waybill: <strong id="res-wb"></strong> | Scan URL: <a id="res-link" href="#" target="_blank"></a></p>
   <div style="text-align:center;margin:10px 0">
@@ -106,7 +108,9 @@ async function calcQuote() {
 }
 document.addEventListener("DOMContentLoaded", calcQuote);
 
+const bookingKey = "book_" + (crypto.randomUUID ? crypto.randomUUID() : Date.now());
 async function submitBooking() {
+  document.getElementById("create-booking").disabled = true;
   const err = document.getElementById("book-err");
   err.innerHTML = "";
   const codAmt = parseFloat(document.getElementById("b-cod").value || "0");
@@ -119,18 +123,19 @@ async function submitBooking() {
         sender_name: document.getElementById("b-sname").value,
         sender_phone: document.getElementById("b-sphone").value,
         sender_address: document.getElementById("b-saddr").value,
-        receiver_name: document.getElementById("b-rname").value || "Demo Receiver",
-        receiver_phone: document.getElementById("b-rphone").value || "+919899990000",
-        receiver_address: document.getElementById("b-raddr").value || "MG Road, Bengaluru",
+        receiver_name: document.getElementById("b-rname").value,
+        receiver_phone: document.getElementById("b-rphone").value,
+        receiver_address: document.getElementById("b-raddr").value,
         service_type: document.getElementById("b-svc").value,
         weight_kg: parseFloat(document.getElementById("b-wt").value || "1"),
         is_cod: codAmt > 0,
         cod_amount: codAmt,
         declared_value: parseFloat(document.getElementById("b-val").value || "0"),
-        idempotency_key: "book_" + Date.now()
+        idempotency_key: bookingKey
       })
     });
     document.getElementById("booked-result").classList.remove("hidden");
+    document.getElementById("workspace-shipment").href = d.workspace_url;
     document.getElementById("res-wb").textContent = d.waybill_number;
     document.getElementById("res-link").href = d.scan_url;
     document.getElementById("res-link").textContent = d.scan_url;
@@ -141,7 +146,9 @@ async function submitBooking() {
     document.getElementById("btn-zpl").href = `/api/v1/shipments/${d.waybill_number}/label?fmt=zpl`;
     document.getElementById("btn-tspl").href = `/api/v1/shipments/${d.waybill_number}/label?fmt=tspl`;
   } catch (e) {
-    err.innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+    err.textContent = e.message;
+  } finally {
+    document.getElementById("create-booking").disabled = false;
   }
 }
 </script>

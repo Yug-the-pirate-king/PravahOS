@@ -8,9 +8,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt requirements-local.txt ./
-RUN pip install --no-cache-dir -r requirements-local.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 RUN mkdir -p /app/data /app/media
 EXPOSE 8000
-CMD ["sh", "-c", "python manage.py migrate --noinput && python run_demo.py"]
+CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000 --noreload"]
