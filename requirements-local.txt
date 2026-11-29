@@ -6,3 +6,6 @@ Pillow>=11,<14
 pypdfium2>=4.30,<6
 rapidocr_onnxruntime==1.2.3
 scikit-learn>=1.6,<2
+reportlab>=4.4,<6
+uharfbuzz>=0.50,<1
+qrcode>=8,<9

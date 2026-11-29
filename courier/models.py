@@ -148,6 +148,10 @@ class ScanEvent(models.Model):
 
 
 class DeliveryVerification(models.Model):
+    provider_message_id = models.CharField(max_length=64, blank=True, default='')
+    delivery_status = models.CharField(max_length=24, default='legacy')
+    delivery_error = models.CharField(max_length=200, blank=True, default='')
+    status_checked_at = models.DateTimeField(null=True, blank=True)
     parcel = models.ForeignKey(Parcel, on_delete=models.CASCADE)
     method = models.CharField(max_length=32)
     code_hash = models.CharField(max_length=128, blank=True, default="")

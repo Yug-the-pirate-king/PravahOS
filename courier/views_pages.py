@@ -11,11 +11,13 @@ from courier.security import get_optional_actor
 from courier.state_machine import available_actions_for_role, format_customer_message
 from courier.views_api import _resolve_parcel, _resolve_public_parcel
 from courier.workspace_bridge import can_access
+from courier.sms import configuration as sms_configuration
 
 
 def _ctx(request, actor):
     return {
         "app_name": "PravahOS",
+        "sms_mode": sms_configuration()["mode"],
         "page": {'/book':'Courier booking', '/driver':'Driver tasks', '/hub':'Hub operations', '/finance':'Courier COD', '/exceptions':'Delivery exceptions', '/dashboard':'Courier overview', '/mobile-login':'Courier sign in', '/demo':'Demo console'}.get(request.path, 'Courier operations'),
         "courier_path": request.path,
         "demo_mode": getattr(settings, "DEMO_MODE", True),
@@ -130,11 +132,13 @@ def role_aware_scan_landing(request, opaque_token: str):
         "courier/tracking.html",
         {
             "app_name": "PravahOS",
+            "sms_mode": sms_configuration()["mode"],
             "waybill": p,
             "timeline": timeline,
             "epod": epod,
             "scan_url": scan_url,
             "is_own_sender": is_own_sender,
+            "can_download_pod": bool(actor and can_access(actor,p)),
             "user": actor,
             "lang": lang,
         },
@@ -150,6 +154,7 @@ def receiver_handshake_page(request, handshake_token: str):
         "courier/handshake.html",
         {
             "app_name": "PravahOS",
+            "sms_mode": sms_configuration()["mode"],
             "handshake_token": handshake_token,
             "waybill": dv.parcel,
             "used": dv.used_at is not None,

@@ -4,7 +4,7 @@
 <div class="card">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
     <div>
-      <div class="muted">Role-Aware Scan Action ({{ user.role|upper }})</div>
+      <div class="muted">Shipment pickup & delivery</div>
       <h1>{{ waybill.waybill_number }}</h1>
     </div>
     <span class="badge badge-{{ waybill.current_status }}">{{ waybill.current_status }}</span>
@@ -17,6 +17,8 @@
   {% if wrong_driver_warning %}
     <div class="alert alert-warn">Warning: This parcel is assigned to another driver (#{{ waybill.assigned_driver_id }}). Confirm only if reassigning/covering.</div>
   {% endif %}
+  {% if waybill.current_status == 'BOOKED' %}<p class="muted">Collecting from the sender? Tap Confirm Pickup after the parcel is handed over. A receiver OTP is only used at final delivery.</p>{% elif waybill.current_status == 'OUT_FOR_DELIVERY' %}<p class="muted">At the receiver? Open Deliver (Verify) and choose an SMS code, receiver QR confirmation, or a signature.</p>{% endif %}
+  {% if sms_mode == 'demo' %}<div class="alert alert-warn">Demo only: no SMS will arrive on a phone. A test delivery code can be shown at the delivery step.</div>{% elif sms_mode == 'unconfigured' %}<div class="alert alert-warn">SMS is not connected. Receiver QR confirmation and signature delivery proof are available.</div>{% endif %}
   <div id="action-feedback"></div>
 
   <!-- Big 48px+ One-Tap Confirmation Buttons (opening link NEVER auto-scans) -->
@@ -44,14 +46,16 @@
 
 <!-- Verified Delivery Panel (OTP / QR Handshake / Fallback Signature+Photo) -->
 <div class="card hidden" id="deliver-panel">
-  <h2>Verified Delivery Confirmation</h2>
-  <p class="muted">Rule: Parcel QR alone cannot mark Delivered. Choose a verification method:</p>
+  <h2>Confirm delivery to the receiver</h2>
+  <p class="muted">Choose a receiver code, receiver QR confirmation, or a signed delivery proof. Opening a parcel QR does not send a code.</p>
 
   <div class="grid-2 stack-xs">
-    <button class="btn btn-primary" type="button" onclick="sendOtp()">1. Send Receiver OTP</button>
-    <button class="btn btn-secondary" type="button" onclick="showHandshakeQr()">2. Show Handshake QR</button>
+    <button class="btn btn-primary" type="button" id="send-delivery-otp" onclick="sendOtp()" {% if sms_mode == 'unconfigured' %}disabled{% endif %}>{% if sms_mode == 'demo' %}Show demo OTP (no SMS){% else %}Send receiver SMS OTP{% endif %}</button>
+    <button class="btn btn-secondary" type="button" onclick="showHandshakeQr()">Receiver QR confirmation</button>
   </div>
 
+  {% if sms_mode == 'demo' %}<div class="alert alert-warn">Demo mode: no text message is sent to a phone. Use the demo code below to test delivery.</div>{% elif sms_mode == 'unconfigured' %}<div class="alert alert-warn">SMS has not been set up by the administrator. Use receiver QR confirmation or a signature below.</div>{% endif %}
+  <div id="delivery-otp-feedback" role="status" aria-live="polite"></div>
   <div id="handshake-box" class="hidden" style="text-align:center;margin:12px 0">
     <img id="handshake-img" style="max-width:220px;border:1px solid var(--border);border-radius:10px;padding:6px;background:#fff">
     <div class="muted">Ask receiver to scan this QR with their phone camera and tap Confirm.</div>
@@ -68,10 +72,10 @@
   {% endif %}
   <label for="drv-photo">Optional Delivery Photo (compressed on phone)</label>
   <input id="drv-photo" type="file" accept="image/*" capture="environment">
-  <button class="btn btn-success" style="margin-top:10px" onclick="confirmDeliverOtp()">Verify OTP &amp; Mark Delivered</button>
+  <button class="btn btn-success" style="margin-top:10px" onclick="confirmDeliverOtp()" {% if sms_mode == 'unconfigured' %}disabled{% endif %}>Verify OTP &amp; Mark Delivered</button>
 
   <hr style="margin:16px 0;border:none;border-top:1px solid var(--border)">
-  <h3>Fallback: On-Screen Signature + Photo (Receiver cannot scan)</h3>
+  <h3>Receiver signature & delivery photo</h3>
   <canvas id="sig-canvas" class="sig-pad"></canvas>
   <div class="grid-2" style="margin-top:8px">
     <button class="btn btn-outline btn-sm" type="button" onclick="sigPad && sigPad.clear()">Clear Signature</button>
@@ -149,11 +153,28 @@ async function confirmScan(eventType) {
   }
 }
 
+let otpStatusTimer;
 async function sendOtp() {
+  const button=document.getElementById('send-delivery-otp'), feedback=document.getElementById('delivery-otp-feedback');
+  button.disabled=true;feedback.className='alert';feedback.textContent='Requesting delivery code…';
   try {
-    const d = await window.apiJson("/api/v1/delivery/otp/request", { method: "POST", body: JSON.stringify({ waybill_or_token: TOKEN }) });
-    showMsg(true, "OTP sent to receiver." + (d.demo_otp_hint ? " Demo OTP: " + d.demo_otp_hint : ""));
-  } catch (e) { showMsg(false, e.message); }
+    const data=await window.apiJson('/api/v1/delivery/otp/request',{method:'POST',body:JSON.stringify({waybill_or_token:TOKEN})});
+    feedback.className='alert '+(data.mode==='demo'?'alert-warn':'alert-ok');
+    feedback.textContent=data.detail+(data.demo_otp_hint?' Demo code: '+data.demo_otp_hint:'');
+    clearInterval(otpStatusTimer);
+    if(data.mode==='sms') {
+      let attempts=0;
+      otpStatusTimer=setInterval(async()=>{
+        if(++attempts>12){clearInterval(otpStatusTimer);return;}
+        try {
+          const state=await window.apiJson('/api/v1/delivery/otp/status/'+TOKEN);
+          if(state.delivery_status==='delivered'){feedback.textContent='SMS delivered to the registered receiver phone. Ask the receiver for their code.';clearInterval(otpStatusTimer);}
+          else if(['failed','undelivered','canceled'].includes(state.delivery_status)){feedback.className='alert alert-err';feedback.textContent=state.detail||'SMS could not be delivered. Ask the administrator to check the SMS provider.';clearInterval(otpStatusTimer);}
+        } catch(_) {}
+      },5000);
+    }
+  } catch(error) {feedback.className='alert alert-err';feedback.textContent=error.message;}
+  finally {button.disabled=false;}
 }
 
 async function showHandshakeQr() {

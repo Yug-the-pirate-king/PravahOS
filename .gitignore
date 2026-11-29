@@ -133,3 +133,6 @@ data/
 *.db
 media/
 tmp/
+
+# Local rendered PDF previews
+output/pdf/

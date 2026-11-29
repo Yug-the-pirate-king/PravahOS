@@ -61,8 +61,8 @@
     {% if waybill.current_status == "OUT_FOR_DELIVERY" %}
     <section class="card" id="confirm-box">
       <h2 style="margin:0 0 6px;font-size:1.1rem">Confirm Received (OTP Protected)</h2>
-      <p class="mut" style="margin:0">Enter the 6-digit OTP sent to the registered receiver phone.</p>
-      <button class="btn btn-out" type="button" onclick="reqOtp()">Send / Resend OTP</button>
+      <p class="mut" style="margin:0">{% if sms_mode == "sms" %}Request an SMS code for the registered receiver phone.{% elif sms_mode == "demo" %}Demo mode only. No SMS is sent to a phone. The authorized driver can show a demo code for testing.{% else %}SMS has not been configured. Ask the driver to use receiver QR confirmation or a signed delivery proof.{% endif %}</p>
+      <button class="btn btn-out" type="button" onclick="reqOtp()" {% if sms_mode != "sms" %}disabled{% endif %}>Send / Resend SMS OTP</button>
       <input id="otp-in" inputmode="numeric" maxlength="6" placeholder="Enter 6-digit OTP">
       <input id="rec-name" placeholder="Receiver full name (optional)" value="{{ waybill.receiver_name }}">
       <button class="btn btn-ok" type="button" onclick="confirmOtp()">Confirm Received</button>
@@ -74,7 +74,7 @@
     <section class="card">
       <h2 style="margin:0 0 6px;font-size:1.1rem">Proof of Delivery</h2>
       <p class="mut" style="margin:0">Verified via {{ epod.verification_method }} by {{ epod.receiver_name }}</p>
-      <a class="btn btn-pri" href="/api/v1/delivery/{{ waybill.opaque_token }}/pod.pdf" target="_blank">Download Tamper-Evident POD (PDF)</a>
+      {% if can_download_pod %}<a class="btn btn-pri" href="/api/v1/delivery/{{ waybill.opaque_token }}/pod.pdf" target="_blank">Download proof of delivery (PDF)</a>{% else %}<p class="mut">The sender and authorized operations team can download delivery proof from their signed-in shipment page.</p>{% endif %}
     </section>
     {% endif %}
 
@@ -96,8 +96,8 @@
         <img id="qr-img" alt="Parcel QR" style="max-width:220px;border:1px solid var(--bd);border-radius:8px;padding:6px;background:#fff">
         <div class="mut" style="margin-top:6px;word-break:break-all">{{ scan_url }}</div>
         {% if is_own_sender %}
-          <a class="btn btn-pri" href="/api/v1/shipments/{{ waybill.waybill_number }}/label?fmt=pdf" target="_blank">Download 4x6 Label PDF</a>
-          <a class="btn btn-out" href="/api/v1/shipments/{{ waybill.waybill_number }}/receipt?paper=A4" target="_blank">Download Pickup Receipt PDF</a>
+          <a class="btn btn-pri" href="/api/v1/shipments/{{ waybill.waybill_number }}/label?fmt=pdf" target="_blank">Parcel sticker label (4 × 6 inches)</a>
+          <a class="btn btn-out" href="/api/v1/shipments/{{ waybill.waybill_number }}/receipt?paper=A4" target="_blank">Booking receipt (A4 paper)</a>
         {% endif %}
       </div>
 
@@ -132,7 +132,7 @@
         const d = await r.json();
         if (!r.ok) throw new Error(d.detail || "Failed");
         m.className = "msg msg-ok";
-        m.textContent = "OTP sent to registered phone." + (d.demo_otp_hint ? " (Demo Inbox OTP: " + d.demo_otp_hint + ")" : "");
+        m.textContent = d.detail;
       } catch(e) { m.className="msg msg-err"; m.textContent=e.message; }
     }
     async function confirmOtp() {

@@ -49,7 +49,7 @@ window.submitBooking = async function() {
   byId('res-link').href=booking.scan_url;byId('res-link').textContent='Open tracking link ↗';
   const prefix='/api/v1/shipments/'+encodeURIComponent(booking.opaque_token);
   byId('res-qr').src=prefix+'/qr.svg';byId('res-c128').src=prefix+'/barcode.svg';
-  byId('btn-pdf').href=prefix+'/label?fmt=pdf';byId('btn-rec').href=prefix+'/receipt?paper=A4';
+  byId('btn-pdf').href=prefix+'/label?fmt=pdf';byId('btn-rec').href=prefix+'/receipt?paper=A4';byId('btn-rec-main').href=prefix+'/receipt?paper=A4';
   byId('btn-zpl').href=prefix+'/label?fmt=zpl';byId('btn-tspl').href=prefix+'/label?fmt=tspl';
   form.hidden=true;byId('booked-result').hidden=false;byId('booked-result').focus();byId('booked-result').scrollIntoView({behavior:'smooth',block:'start'});
  } catch(err) {error.textContent=err.message;error.hidden=false;error.focus();}

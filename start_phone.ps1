@@ -9,9 +9,9 @@ $phonePython = Join-Path $PSScriptRoot '.venv/Scripts/python.exe'
 if (-not (Test-Path -LiteralPath $phonePython)) {
     python -m venv .venv
     if ($LASTEXITCODE -ne 0) { throw 'Virtual environment creation failed.' }
-    & $phonePython -m pip install -r requirements-local.txt
-    if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed.' }
 }
+& $phonePython -m pip install -r requirements-local.txt
+if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed.' }
 if (-not $LaptopIP) {
     $LaptopIP = (& $phonePython -c 'from run_demo import detect_lan_ip; print(detect_lan_ip())').Trim()
 }
@@ -39,6 +39,8 @@ if ($Demo) {
     if ($LASTEXITCODE -ne 0) { throw 'Database migration failed.' }
     & $phonePython manage.py integrate_courier
     if ($LASTEXITCODE -ne 0) { throw 'Courier integration failed.' }
+    & $phonePython manage.py refresh_courier_pdfs
+    if ($LASTEXITCODE -ne 0) { throw 'Delivery PDF refresh failed.' }
     & $phonePython manage.py runserver "0.0.0.0:$Port" --noreload
 }
 if ($LASTEXITCODE -ne 0) { throw 'Phone-access server stopped with an error.' }

@@ -26,6 +26,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 import openpyxl
 
+from courier.sms import configuration as sms_configuration, send_delivery_otp, check_message, SMSDeliveryError
 from workspace.notifications import notify_scan
 from courier.barcodes import code128_to_svg, qr_to_svg
 from courier.bridge import calculate_quote, ensure_parcel_for_waybill
@@ -155,7 +156,10 @@ def parcel_access(view):
         parcel = _resolve_parcel(key)
         if not parcel or not can_access(actor, parcel):
             return _err('Parcel not found', 404)
-        return view(request, key, *args, **kwargs)
+        response=view(request,key,*args,**kwargs)
+        if response.get('Content-Type','').startswith('application/pdf'):
+            response['Cache-Control']='private, no-store'
+        return response
     return wrapped
 
 
@@ -925,26 +929,73 @@ def _finalize_delivery(parcel: Parcel, *, actor: MobileActor | None, actor_role:
 @csrf_exempt
 @require_POST
 def request_otp(request):
-    if not settings.DEMO_MODE:
-        return _err('OTP delivery is unavailable until a real notification provider is configured. Use signature ePOD.', 503)
-    ip = request.META.get("REMOTE_ADDR", "unknown")
-    if not rate_limiter.check(f"otp_req:{ip}", 10, 60):
-        return _err("Too many OTP requests", 429)
+    mode = sms_configuration()['mode']
+    if mode == 'unconfigured':
+        return JsonResponse({'detail':'SMS is not configured. No text message can be sent until the administrator connects an SMS provider. Use receiver QR confirmation or signature delivery proof.', 'sms_configured':False}, status=503)
+    ip = request.META.get('REMOTE_ADDR', 'unknown')
+    if not rate_limiter.check(f'otp_req:{ip}',10,60):
+        return _err('Too many OTP requests. Please wait a minute.',429)
     body = _json_body(request)
-    p = _resolve_public_parcel(request, body.get("waybill_or_token", ""))
-    if not p:
-        return _err("Waybill not found", 404)
-    if p.current_status != "OUT_FOR_DELIVERY":
-        return _err(f"OTP only active when OUT_FOR_DELIVERY (current: {p.current_status})", 400)
-    otp = f"{secrets.randbelow(900000) + 100000}"
+    parcel = _resolve_public_parcel(request,body.get('waybill_or_token',''))
+    if not parcel:
+        return _err('Waybill not found',404)
+    if parcel.current_status != 'OUT_FOR_DELIVERY':
+        return _err('A delivery OTP is available only when the parcel is out for delivery. Scanning a booking does not send an OTP.',400)
     actor = get_optional_actor(request)
-    ttl = getattr(settings, "OTP_TTL_SECONDS", 600)
-    DeliveryVerification.objects.create(parcel=p, method="OTP", code_hash=hash_otp(otp, p.opaque_token), issued_by=actor, target_phone=p.receiver_phone, expires_at=timezone.now() + timedelta(seconds=ttl))
-    send_demo_notification(parcel=p, template_key="DELIVERY_OTP", recipient_phone=p.receiver_phone, recipient_name=p.receiver_name, channel=body.get("channel", "WHATSAPP"), otp_code=otp, request=request)
-    res = {"ok": True, "waybill_number": p.waybill_number, "expires_in_seconds": ttl}
-    if actor and can_access(actor, p):
-        res["demo_otp_hint"] = otp
-    return JsonResponse(res)
+    now = timezone.now()
+    with transaction.atomic():
+        Parcel.objects.select_for_update().get(pk=parcel.pk)
+        recent = DeliveryVerification.objects.filter(parcel=parcel,method='OTP',used_at__isnull=True,expires_at__gt=now).exclude(delivery_status='failed').order_by('-created_at').first()
+        if mode == 'sms' and recent and (now-recent.created_at).total_seconds()<60:
+            return JsonResponse({'detail':'An OTP was requested recently. Wait before resending.', 'retry_after':max(1,60-int((now-recent.created_at).total_seconds()))},status=429)
+        otp = f'{secrets.randbelow(900000)+100000}'
+        ttl = getattr(settings,'OTP_TTL_SECONDS',600)
+        verification = DeliveryVerification.objects.create(parcel=parcel,method='OTP',code_hash=hash_otp(otp,parcel.opaque_token),issued_by=actor,target_phone=parcel.receiver_phone,expires_at=now+timedelta(seconds=ttl),delivery_status='demo' if mode=='demo' else 'sending')
+    if mode == 'demo':
+        send_demo_notification(parcel=parcel,template_key='DELIVERY_OTP',recipient_phone=parcel.receiver_phone,recipient_name=parcel.receiver_name,channel='SMS',otp_code=otp,request=request)
+        result={'ok':True,'mode':'demo','delivery_status':'demo','detail':'Demo code generated. No SMS was sent to any phone.','waybill_number':parcel.waybill_number,'expires_in_seconds':ttl}
+        if actor and can_access(actor,parcel):
+            result['demo_otp_hint']=otp
+        return JsonResponse(result)
+    try:
+        sent=send_delivery_otp(parcel,otp,ttl)
+    except SMSDeliveryError as exc:
+        verification.delivery_status='unknown' if exc.uncertain else 'failed'
+        verification.delivery_error=str(exc)[:200]
+        if not exc.uncertain:
+            verification.expires_at=timezone.now()
+        verification.save(update_fields=['delivery_status','delivery_error','expires_at'])
+        return JsonResponse({'detail':str(exc),'delivery_status':verification.delivery_status,'retry_after':60},status=502)
+    verification.provider_message_id=sent['sid']
+    verification.delivery_status=sent['status']
+    verification.target_phone=sent['phone']
+    verification.save(update_fields=['provider_message_id','delivery_status','target_phone'])
+    masked='••••'+sent['phone'][-4:]
+    return JsonResponse({'ok':True,'mode':'sms','delivery_status':sent['status'],'receiver_phone':masked,'detail':f'OTP submitted to the SMS service for {masked}. Delivery status: {sent["status"]}.','waybill_number':parcel.waybill_number,'expires_in_seconds':ttl})
+
+
+@require_GET
+def otp_delivery_status(request, key):
+    parcel=_resolve_public_parcel(request,key)
+    if not parcel:
+        return _err('Parcel not found',404)
+    verification=DeliveryVerification.objects.filter(parcel=parcel,method='OTP').order_by('-created_at').first()
+    if not verification:
+        return _err('No OTP has been requested.',404)
+    now=timezone.now()
+    if verification.provider_message_id and verification.delivery_status not in {'delivered','failed','undelivered','canceled'} and (not verification.status_checked_at or (now-verification.status_checked_at).total_seconds()>=10):
+        try:
+            verification.delivery_status=check_message(verification.provider_message_id)
+        except SMSDeliveryError as exc:
+            verification.delivery_error=str(exc)[:200]
+            if not exc.uncertain:
+                verification.delivery_status='failed'
+                verification.expires_at=now
+        verification.status_checked_at=now
+        verification.save(update_fields=['delivery_status','delivery_error','status_checked_at','expires_at'])
+    response=JsonResponse({'mode':'demo' if verification.delivery_status=='demo' else 'sms','delivery_status':verification.delivery_status,'detail':verification.delivery_error,'expired':verification.expires_at<=now})
+    response['Cache-Control']='no-store'
+    return response
 
 
 @csrf_exempt

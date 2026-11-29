@@ -1,4 +1,4 @@
-const CACHE_NAME = "pravah-courier-shell-v4";
+const CACHE_NAME = "pravah-courier-shell-v5";
 const SHELL_ASSETS = [
   "/static/courier/css/workspace.css",
   "/static/courier/js/app.js",

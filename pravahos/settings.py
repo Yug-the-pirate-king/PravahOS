@@ -320,3 +320,11 @@ CHANNEL_LAYERS = {
     },
 }
 '''
+
+# Real delivery OTP SMS is opt-in; local demos never send external messages by default.
+SMS_PROVIDER = os.getenv('SMS_PROVIDER', 'disabled').lower()
+SMS_DEFAULT_COUNTRY_CODE = os.getenv('SMS_DEFAULT_COUNTRY_CODE', '+91')
+TWILIO_ACCOUNT_SID = os.getenv('TWILIO_ACCOUNT_SID', '')
+TWILIO_AUTH_TOKEN = os.getenv('TWILIO_AUTH_TOKEN', '')
+TWILIO_FROM_NUMBER = os.getenv('TWILIO_FROM_NUMBER', '')
+TWILIO_MESSAGING_SERVICE_SID = os.getenv('TWILIO_MESSAGING_SERVICE_SID', '')

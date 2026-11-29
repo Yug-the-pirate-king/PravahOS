@@ -36,7 +36,7 @@ The phone's native camera can open the printed QR link. The optional camera embe
 1. Keep the admin dashboard, shipment list or shipment detail open on the laptop. The header shows **Live** when connected.
 2. The signed-in driver scans the shipment's QR and taps **Confirm Pickup**. Opening a QR alone does not change a shipment.
 3. The admin sees the updated status, timeline, activity and a pickup notification automatically.
-4. Out-for-delivery and verified delivery also create notifications. Signature/photo ePOD supports delivery without a live SMS provider; non-demo OTP sending still requires a notification provider.
+4. Out-for-delivery and verified delivery also create notifications. Signature/photo ePOD supports delivery without a live SMS provider; real SMS OTP sending requires an SMS provider account. See [SMS setup](SMS_AND_DOCUMENTS.md).
 5. The notification bell keeps recent notifications and an unread count. **Mark all read** is stored per admin account. The server records events only as part of successful shipment transactions; duplicate/offline replays do not create duplicate notifications.
 
 Unsaved notes and selected upload files are preserved during live updates. If an edited form cannot safely be replaced, an inline message explains that the shipment changed while the draft was kept.

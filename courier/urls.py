@@ -41,6 +41,7 @@ urlpatterns = [
     path("api/v1/scans/record", views_api.record_scan),
     path("api/v1/scans/bulk", views_api.bulk_scan),
 
+    path("api/v1/delivery/otp/status/<str:key>", views_api.otp_delivery_status),
     path("api/v1/delivery/otp/request", views_api.request_otp),
     path("api/v1/delivery/driver/confirm-otp", views_api.driver_confirm_otp),
     path("api/v1/delivery/receiver/<str:opaque_token>/confirm-otp", views_api.receiver_confirm_otp),

@@ -11,6 +11,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed.' }
 if ($LASTEXITCODE -ne 0) { throw 'Database migrations failed.' }
 & .venv/Scripts/python.exe manage.py integrate_courier
 if ($LASTEXITCODE -ne 0) { throw 'Courier integration failed.' }
+& .venv/Scripts/python.exe manage.py refresh_courier_pdfs
+if ($LASTEXITCODE -ne 0) { throw 'Delivery PDF refresh failed.' }
 & .venv/Scripts/python.exe manage.py seed_workspace
 if ($LASTEXITCODE -ne 0) { throw 'Demo data setup failed.' }
 if ($DemoFeatures) {

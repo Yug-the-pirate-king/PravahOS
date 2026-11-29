@@ -200,10 +200,11 @@ def compliance_page(request):
 
 @staff_only
 def integrations(request):
+    from courier.sms import configuration as sms_configuration
     from .carriers import configured, environment
     from .models import CarrierConsignment
     return render(request, "workspace/integrations.html", {"page": "Integrations", "events": ExchangeEvent.objects.select_related("shipment").order_by("-created_at")[:30],
-        "dhl_configured": configured(), "dhl_environment": environment(), "carrier_demo": environment() == "demo", "consignments": CarrierConsignment.objects.select_related("shipment").all()})
+        "sms_setup": sms_configuration(), "dhl_configured": configured(), "dhl_environment": environment(), "carrier_demo": environment() == "demo", "consignments": CarrierConsignment.objects.select_related("shipment").all()})
 
 
 @login_required

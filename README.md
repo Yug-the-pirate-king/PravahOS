@@ -213,6 +213,7 @@ The current suite contains **57 tests**, covering customer isolation, document g
 | Guide | Contents |
 |---|---|
 | [Phone scans & live updates](docs/PHONE_AND_LIVE_UPDATES.md) | Laptop hosting, phone URLs, QR printing, instant admin updates and notification settings |
+| [SMS & courier PDFs](docs/SMS_AND_DOCUMENTS.md) | Real SMS setup, honest demo codes, parcel labels, booking receipts and delivery proof |
 | [Courier integration](docs/COURIER_INTEGRATION.md) | Shared accounts, shipment links, phone workflows, safe database upgrade and notification limitations |
 | [Operations guide](docs/OPERATIONS.md) | Carrier demo, optional DHL setup, OCR, model training, accounting and worker commands |
 | [Requirements and coverage](docs/REQUIREMENTS.md) | How the reference documents map to implemented features and boundaries |

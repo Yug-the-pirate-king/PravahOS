@@ -51,6 +51,7 @@ def main() -> None:
     call_command("seed_workspace", verbosity=0)
     seed_info = seed_unified_demo()
     call_command("integrate_courier", verbosity=0)
+    call_command("refresh_courier_pdfs", verbosity=0)
 
     print("=" * 72)
     print("  PravahOS Unified TMS (Desktop ERP + Mobile Scan PWA)")

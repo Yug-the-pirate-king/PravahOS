@@ -33,7 +33,7 @@ The courier quote pre-fills the workspace invoice amount. Review invoice details
 
 `run_demo.py` / `start_pravahos.bat` explicitly enable local demo mode and bind to `127.0.0.1` by default. They use a separate `data/courier-demo.sqlite3` database unless you explicitly set `DJANGO_SQLITE_PATH`, seed the workspace and courier module, and run the backfill. For phone access on your own network, set `HOST=0.0.0.0`, `BASE_URL` to the computer's LAN address, and `DJANGO_ALLOWED_HOSTS` to the specific host/IP. In-browser camera APIs require HTTPS or localhost; a phone's native camera can open printed tracking links over a local network.
 
-SMS/WhatsApp delivery is a local simulator. Without a real notification provider, non-demo OTP requests return a clear unavailable response; they never pretend to send a code. Signature/photo ePOD remains available. Live DHL still needs DHL credentials; the existing local carrier simulator works without them.
+General SMS/WhatsApp notifications remain a local simulator. Delivery OTPs have an opt-in Twilio SMS adapter; without credentials, the app clearly distinguishes demo codes from real SMS and does not claim to send a text. See [SMS and documents](SMS_AND_DOCUMENTS.md). Signature/photo ePOD remains available. Live DHL still needs DHL credentials; the existing local carrier simulator works without them.
 
 The staff operations feed uses committed database events and supports replay across separate server processes. Public tracking SSE remains process-local, with persisted-state polling as a fallback. Real SMS/WhatsApp delivery still needs a provider. See [phone scans and live updates](PHONE_AND_LIVE_UPDATES.md).
 
