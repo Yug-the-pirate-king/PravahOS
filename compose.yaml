@@ -1,0 +1,14 @@
+services:
+  pravah:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      DJANGO_TIME_ZONE: Asia/Kolkata
+    volumes:
+      - pravah-data:/app/data
+      - pravah-documents:/app/media
+volumes:
+  pravah-data:
+  pravah-documents:

@@ -20,6 +20,7 @@ from django.conf import settings
 
 
 urlpatterns = [
+    path('', include('workspace.urls')),
     path('admin/', admin.site.urls),
     # path('', RedirectView.as_view(url='tms/login')),
     path('tms/', include('logistics.urls')),

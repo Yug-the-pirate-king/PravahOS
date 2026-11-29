@@ -1,133 +1,200 @@
 # PravahOS
-A Logistics Transportation Management System (TMS) built with Django.
 
-A practice project written in my spare time a few years ago.
+**One workspace for freight, customers, documents and finance.**
+
+PravahOS is a Django logistics management application for air, ocean and road shipments. It brings operational milestones, document approvals, customer conversations and INR accounting together, with local OCR and trainable delay intelligence.
+
+**Try it without a business account or API keys.** The default carrier simulator runs locally and clearly labels every simulated booking, rate and tracking event.
+
+[Quick start](#quick-start) · [Screenshots](#screenshots) · [Features](#features) · [Documentation](#documentation)
+
+![PravahOS operations dashboard showing shipment counts, delivery alerts and the shipment overview](screenshots/pravahos-overview.jpg)
+
+*An actual capture of the running PravahOS app with demonstration data. All screenshots below are captured from this project.*
 
 ## Features
 
-- Frontend built with Bootstrap 4 and AdminLTE.
-- Uses MySQL as the database backend.
-- Implements core workflows including waybill entry, dispatch out, arrival confirmation, and customer sign-for.
-- Includes comprehensive reporting and financial management features.
-- Supports user and permission management via the admin interface.
+| Area | What you can do |
+|---|---|
+| Freight operations | Create bookings, search air/ocean/road shipments, record milestones and manage delays, damage, customs holds and reroutes. |
+| Customer workspace | Give customers access to their own bookings, documents, invoices and shipment conversations. Internal costs and gross profit remain staff-only. |
+| Documents and OCR | Upload PDFs or images, extract text locally, review invoice/AWB/GSTIN/amount/weight suggestions and approve required documents. |
+| Carrier workflows | Try sample rates, simulated bookings, PDF labels, manual tracking steps and sample POD without credentials. An optional DHL Express adapter supports real account integration. |
+| Delay intelligence | Import completed delivery history, train logistic regression and inspect model versions, chronological holdout metrics and route warnings. |
+| India / INR accounting | Post balanced journals, configure CGST/SGST/IGST, record partial receipts, credit notes, supplier bills and payments, and reconcile bank CSVs. |
+| Reporting and controls | View trial balance, ledger, profit and loss, balance sheet and current receivables aging; export CSVs and lock accounting periods. |
+| Integration foundation | Consume authenticated shipment JSON and an incremental event outbox with stable event keys. |
 
-## Limitations
+## Quick start
 
-- Server-rendered templates rather than a decoupled frontend/backend architecture.
-- Built iteratively as a learning project without preserving commit history.
-- Reimplements some utilities instead of using external packages.
-- No formal user documentation.
+Recommended: Python 3.13 or newer, Git and PowerShell. SQLite is used by default; MySQL and DHL credentials are optional.
 
-## TODO
+```powershell
+git clone https://github.com/Yug-the-pirate-king/PravahOS.git
+cd PravahOS
+.\start.ps1 -DemoFeatures
+```
 
-### Core Operations & Fulfillment
-- [ ] Implement cargo label and pickup receipt printing (PDF/thermal printer & barcode/QR generation).
-- [ ] Add Electronic Proof of Delivery (ePOD) with digital signature capture and photo upload on customer sign-for.
-- [ ] Support exception and incident management (delayed, damaged, held at customs, or rerouted shipments).
-- [ ] Add estimated vs. actual shipment cost tracking and per-waybill profitability reporting.
-- [ ] Integrate live GPS/telematics tracking and route status updates for dispatched vehicles.
+Open **[http://127.0.0.1:8000](http://127.0.0.1:8000/)**.
 
-### Connectivity & Collaboration
-- [ ] Implement real-time messaging and multi-channel notifications (in-app, email, SMS, WhatsApp/Telegram alerts).
-- [ ] Build a REST API layer (Django REST Framework) with webhooks for syncing bookings, milestones, and invoices with external ERPs, carriers, and accounting systems.
-- [ ] Add bulk data import/export and standard freight exchange formats (CSV, Excel, JSON, EDI 204/214).
-- [ ] Create a dedicated customer & partner workspace for live shipment visibility, booking requests, document uploads, and invoice downloads.
-- [ ] Add shipment-level collaboration threads and mobile-friendly approval workflows to replace off-platform calls and chats.
+The script creates a virtual environment, installs dependencies, applies migrations and loads demo shipments. `-DemoFeatures` additionally initializes the demonstration accounting books and synthetic delay model. To start without those optional extras, run `.\start.ps1`.
 
-### Automation, AI & Compliance
-- [ ] Add automated document OCR/AI extraction to pre-fill waybill, invoice, and Bill of Lading/AWB entries.
-- [ ] Implement automated compliance checklists (missing customs documents, tax validation, and immutable audit logs).
-- [ ] Add predictive delay alerts and an automated status-query assistant powered by live shipment records.
+### Demo accounts
 
-### Architecture, Testing & DevOps
-- [ ] Decouple the frontend from Django templates (upgrade AdminLTE/Bootstrap 4 or migrate to a modern SPA frontend).
-- [ ] Introduce Celery + Redis for background jobs (notifications, heavy financial reports, and external API syncs).
-- [ ] Containerize the stack with Docker and `docker-compose` (Django, MySQL, Redis) for one-command local setup.
-- [ ] Replace custom-built utilities with maintained third-party Django/Python packages.
-- [ ] Add automated unit/integration tests (`pytest-django`) and a CI workflow (GitHub Actions).
-- [ ] Write formal user documentation, local setup instructions, and OpenAPI/Swagger API docs.
-
-## Dependencies
-
-- **Python:** 3.9+ (tested on Python 3.13)
-- **Database:** Local MySQL 8.0+ (no remote server required)
-- **Required Python packages** (listed in `requirements.txt`):
-  - `Django>=5.2,<6.0` (Django 5.2 LTS — required if running MySQL 8.0, since Django 6.x dropped MySQL 8.0 support)
-  - `mysqlclient`
-  - `openpyxl` (for Excel report export)
-- **Optional packages:** `django-debug-toolbar`, `django-extensions`
-
-## Local Setup
-
-1. **Clone the repository and enter the folder:**
-   ```powershell
-   git clone https://github.com/Yug-the-pirate-king/PravahOS.git
-   cd PravahOS
-   ```
-
-2. **Download the `AdminLTE-3.0.5` UI theme assets** (required for CSS/icons):
-   ```powershell
-   git clone --depth=1 -b v3.0.5-tms https://github.com/Pzqqt/AdminLTE.git static/AdminLTE-3.0.5
-   ```
-
-3. **Create and activate a virtual environment, then install dependencies:**
-   ```powershell
-   python -m venv .venv
-   # Windows PowerShell:
-   .\.venv\Scripts\Activate.ps1
-   # Linux / macOS:
-   # source .venv/bin/activate
-
-   pip install -r requirements.txt
-   ```
-
-4. **Create a `.env` file in the `PravahOS` root directory:**
-   `pravahos/settings.py` automatically loads `.env` on startup (supports both `KEY=value` and PowerShell `$env:KEY = "value"` syntax):
-   ```env
-   DJANGO_TMS_SECRET_KEY=dev-secret-key-change-me
-   DJANGO_TMS_MYSQL_DATABASE_NAME=pravahos
-   DJANGO_TMS_MYSQL_USER=root
-   DJANGO_TMS_MYSQL_PASSWORD=your_mysql_password
-   DJANGO_TMS_MYSQL_HOST=127.0.0.1
-   DJANGO_TMS_MYSQL_PORT=3306
-   ```
-
-5. **Create the local MySQL database:**
-   ```powershell
-   mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS pravahos CHARACTER SET utf8mb4;"
-   ```
-   *(If `mysql` is not on your `PATH` on Windows, you can create it using Python + `mysqlclient` directly:)*
-   ```powershell
-   python -c "import MySQLdb, os, pravahos.settings; c=MySQLdb.connect(host=os.environ['DJANGO_TMS_MYSQL_HOST'], port=int(os.environ['DJANGO_TMS_MYSQL_PORT']), user=os.environ['DJANGO_TMS_MYSQL_USER'], passwd=os.environ['DJANGO_TMS_MYSQL_PASSWORD']); c.cursor().execute('CREATE DATABASE IF NOT EXISTS pravahos CHARACTER SET utf8mb4'); print('Database ready!')"
-   ```
-
-6. **Run migrations, load seed data, and start the local server:**
-   ```powershell
-   python manage.py migrate
-   python manage.py loaddata init_data.json
-   python manage.py runserver
-   ```
-
-7. **Open the application in your browser:**
-   - **App Login:** `http://127.0.0.1:8000/tms/login` *(use `/tms/login`, not `/login` or `/admin/`)*
-
-### Test Account Credentials
-
-| Username | Password | Role |
+| Account | Password | Workspace |
 |---|---|---|
-| `pzqqt` | `88888888` | Administrator |
-| `csshd` | `666666` | Receiving Point |
-| `csfgs` | `666666` | Branch (Destination Point) |
-| `kj_1` | `666666` | Accountant (Finance Dept) |
-| `zxg_1` | `666666` | Cargo Handler 1 (Loading Bay) |
-| `zxg_2` | `666666` | Cargo Handler 2 (Loading Bay) |
+| `operator` | `Pravah-Demo-2026!` | Operations and Django administration |
+| `customer` | `Pravah-Customer-2026!` | Atlas Exports customer workspace |
 
-*(Django Admin at `/admin/` is separate from PravahOS users; run `python manage.py createsuperuser` if you need `/admin/` access.)*
+These are local demonstration credentials. Seeding preserves existing passwords and shipments. Use your own users and company details for real data; the accounting demo refuses to post into an existing real company profile.
 
-## Preview
+### A five-minute tour
 
-![](screenshots/P0.png)
-![](screenshots/P1.png)
-![](screenshots/P2.png)
-![](screenshots/P3.png)
-![](screenshots/P4.png)
+1. Sign in as `operator` and open **Shipments** to inspect routes, statuses and expected arrivals.
+2. Open an active shipment and choose **Create simulated booking**. Download its marked demo label, then use **Advance demo checkpoint** to step through the simulated journey.
+3. Upload a document and review its extracted text and candidate fields. Approval stays a separate staff action.
+4. Open **Accounting** to inspect the demonstration books, or configure a company and post your own invoice, receipt or supplier bill.
+5. Open **Delay intelligence > Explore synthetic demo** to inspect the sample model. Import real delivery history before training an operational model.
+
+## Screenshots
+
+These images show the app running locally on **29 November 2026**. Shipment and accounting figures are demonstration data. Carrier events are simulated, and the prediction screen explicitly uses a synthetic demo model.
+
+<details open>
+<summary><strong>Shipment management</strong> - searchable routes, modes, statuses and arrival dates</summary>
+
+![PravahOS shipment management with eight demonstration air, ocean and road shipments](screenshots/pravahos-shipments.jpg)
+
+</details>
+
+<details>
+<summary><strong>Accounting</strong> - posted revenue, expenses, profit and balance checks</summary>
+
+![PravahOS India INR accounting overview with date filters and financial summaries](screenshots/pravahos-accounting.jpg)
+
+</details>
+
+<details>
+<summary><strong>Carrier demo</strong> - account-free simulation and the event outbox</summary>
+
+![PravahOS carrier integrations showing local demo mode, a SIM consignment and exchange events](screenshots/pravahos-carrier-demo.jpg)
+
+</details>
+
+<details>
+<summary><strong>Delay intelligence</strong> - synthetic demonstration, holdout metrics and model registry</summary>
+
+![PravahOS delay intelligence showing a clearly labelled synthetic model and sample predictions](screenshots/pravahos-delay-intelligence.jpg)
+
+</details>
+
+[Screenshot capture notes](screenshots/README.md)
+
+## How the workflows connect
+
+```text
+Booking -> Shipment record -> Documents and approvals -> Milestones -> Delivery
+                  |
+                  +-> Customer conversation and invoice visibility
+                  +-> Invoice / costs -> INR ledger -> Reports and reconciliation
+                  +-> Carrier demo or optional DHL adapter -> Checkpoints and POD
+                  +-> Historical outcomes -> Evaluated delay model
+```
+
+Dispatch and delivery check the required approved documents. Delivery additionally requires approved proof of delivery. Carrier checkpoints do not automatically bypass internal milestones or approvals.
+
+OCR suggestions are reviewed before creating an invoice draft. Posting to the ledger and recording receipts are separate actions. GST is kept separate from net freight revenue.
+
+## Manual setup
+
+Use this if you prefer to run each step yourself:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-local.txt
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py seed_workspace
+.\.venv\Scripts\python.exe manage.py seed_feature_demo
+.\.venv\Scripts\python.exe manage.py train_delays --demo
+.\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000
+```
+
+The last two seed/training commands are optional demonstration setup. On Linux or macOS, use `python3` to create the environment and `.venv/bin/python` for subsequent commands.
+
+## Configuration
+
+Copy `.env.example` to `.env` when you need to override the defaults.
+
+| Setting | Default / purpose |
+|---|---|
+| `DHL_ENVIRONMENT` | `demo`: local simulation with no credentials. `test` and `live` select the optional real DHL adapter. |
+| `DJANGO_TIME_ZONE` | `Asia/Kolkata` |
+| `DJANGO_ALLOWED_HOSTS` | Localhost addresses for development |
+| `DJANGO_SQLITE_PATH` | Local `db.sqlite3`, unless a path is provided |
+| `DJANGO_TMS_MYSQL_*` | Optional MySQL connection settings; install `requirements.txt` for its driver |
+| `DJANGO_TMS_SECRET_KEY` / `DJANGO_DEBUG` | Set explicitly before configuring a nonlocal deployment |
+
+Real DHL mode requires provider-issued credentials and account onboarding. It is not needed for the local demo. No live DHL connection has been verified for this checkout.
+
+### Background work
+
+```powershell
+.\.venv\Scripts\python.exe manage.py run_worker --username operator --interval 300
+```
+
+The worker processes pending OCR batches and polls configured real DHL consignments. It never advances simulated tracking. Add `--once` for one bounded batch.
+
+### Docker
+
+```powershell
+docker compose up --build -d
+docker compose exec pravah python manage.py seed_workspace
+docker compose exec pravah python manage.py seed_feature_demo
+docker compose exec pravah python manage.py train_delays --demo
+```
+
+Database and document volumes persist across restarts. Stop with `docker compose down`. The supplied container runs the development server; Docker deployment has not been verified in the local Windows environment used for these captures.
+
+## Checks
+
+```powershell
+.\.venv\Scripts\python.exe manage.py check
+.\.venv\Scripts\python.exe manage.py makemigrations --check --dry-run --noinput
+.\.venv\Scripts\python.exe manage.py test workspace
+```
+
+The current suite contains **57 tests**, covering customer isolation, document gates, real OCR on generated scans, model training, balanced accounting, GST rounding, receipts, credit notes, bank matching, carrier error handling and network-free simulation. GitHub Actions is configured to run the checks on pushes and pull requests.
+
+## Scope and status
+
+- **Carrier simulation:** fully local and explicitly labelled. Its rates, labels, scans and POD are not valid for actual shipping.
+- **Optional DHL adapter:** implemented and tested with representative mocked responses. Live verification and provider certification remain pending credentials.
+- **OCR:** runs locally for text PDFs, scanned PDFs and images. Uploads are limited to 5 MB, OCR PDFs to 10 pages, and rendered images to 20 megapixels. Human review remains required.
+- **Delay prediction:** the included demonstration uses synthetic data. Production models require actual completed delivery history and stay separate from demo models.
+- **Accounting:** INR bookkeeping with configurable GST. Statutory filing, IRN/e-way bills, payroll, FX conversion and refunds of already-paid invoices are outside the current implementation.
+- **Customer updates:** shared shipment conversations and periodically refreshed counts are available; external SMS/email/push delivery is not configured.
+
+## Documentation
+
+| Guide | Contents |
+|---|---|
+| [Operations guide](docs/OPERATIONS.md) | Carrier demo, optional DHL setup, OCR, model training, accounting and worker commands |
+| [Requirements and coverage](docs/REQUIREMENTS.md) | How the reference documents map to implemented features and boundaries |
+| [Screenshot notes](screenshots/README.md) | Capture provenance, screens and reproduction steps |
+
+## Original road transport module
+
+The original Django road TMS remains available at `/tms/login`, with its own legacy accounts. It supports waybills, truck dispatch, arrivals, sign-for and branch stock reports. Its authentication is separate from the workspace accounts above.
+
+To initialize the legacy screens:
+
+```powershell
+git submodule update --init --depth 1
+.\.venv\Scripts\python.exe manage.py loaddata init_data.json
+```
+
+The fixture includes the legacy administrator `pzqqt` / `88888888`. The new workspace and the road TMS share the database, but automatic synchronization between their shipment records is not implemented.
+
+## License
+
+MIT. See [LICENSE](LICENSE). The original copyright notice for Pzqqt is preserved.

@@ -56,13 +56,13 @@ ENABLE_DJANGO_TOOLBAR = False
 # See https://docs.djangoproject.com/en/3.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv("DJANGO_TMS_SECRET_KEY")
+SECRET_KEY = os.getenv("DJANGO_TMS_SECRET_KEY", "local-development-only-change-before-deployment")
 PBKDF2_ITERATIONS = 3
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.getenv("DJANGO_DEBUG", "1") == "1"
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,testserver").split(",")
 
 
 # Application definition
@@ -79,6 +79,7 @@ INSTALLED_APPS = [
     # 'django_filters',
     'logistics.apps.LogisticsConfig',
     'utils',
+    'workspace',
 ]
 if DEBUG:
     try:
@@ -157,6 +158,16 @@ DATABASES = {
         'PORT': os.getenv("DJANGO_TMS_MYSQL_PORT"),
     }
 }
+if not os.getenv("DJANGO_TMS_MYSQL_DATABASE_NAME"):
+    DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": os.getenv("DJANGO_SQLITE_PATH", str(BASE_DIR / "db.sqlite3"))}}
+
+LOGIN_URL = "/accounts/login/"
+LOGIN_REDIRECT_URL = "/"
+LOGOUT_REDIRECT_URL = "/accounts/login/"
+MEDIA_ROOT = BASE_DIR / "media"
+DATA_UPLOAD_MAX_MEMORY_SIZE = 6 * 1024 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
+DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 
 
 # Password validation
@@ -183,7 +194,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = os.getenv('DJANGO_TIME_ZONE', 'Asia/Kolkata')
 
 USE_I18N = True
 
