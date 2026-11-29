@@ -1,0 +1,15 @@
+# PravahOS screenshots
+
+These are unedited browser captures of the running PravahOS application, taken on 29 November 2026. They show the local demonstration dataset, not another product or generated interface mockups.
+
+| File | Screen | Data shown |
+|---|---|---|
+| `pravahos-overview.jpg` | Operations overview | Seeded shipments, exceptions and financial totals |
+| `pravahos-shipments.jpg` | Shipment management | Seeded air, ocean and road shipments |
+| `pravahos-accounting.jpg` | Accounting overview | Demonstration INR books; illustrative company identity |
+| `pravahos-carrier-demo.jpg` | Carrier integrations | Local simulator with a `SIM-` reference; no live DHL connection |
+| `pravahos-delay-intelligence.jpg` | Delay intelligence | Explicit synthetic demonstration model and evaluation |
+
+To recreate the demonstration, start a fresh checkout with `./start.ps1 -DemoFeatures`. Sign in as the documented operator account. Open `/`, `/shipments/`, `/accounting/`, `/integrations/` and `/intelligence/?demo=1` to capture the corresponding screens. Create a simulated carrier booking from an active shipment to populate the integrations table.
+
+Overview and accounting captures use the browser viewport. The remaining images show the full page. The obsolete `P0.png` through `P4.png` previews have been replaced.

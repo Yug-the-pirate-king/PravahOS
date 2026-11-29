@@ -131,3 +131,5 @@ dmypy.json
 logs
 data/
 *.db
+media/
+tmp/

@@ -1,0 +1,8 @@
+Django>=5.2,<6.0
+openpyxl>=3.1,<4
+pypdf>=6,<8
+requests>=2.32,<3
+Pillow>=11,<14
+pypdfium2>=4.30,<6
+rapidocr_onnxruntime==1.2.3
+scikit-learn>=1.6,<2

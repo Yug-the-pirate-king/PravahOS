@@ -56,13 +56,17 @@ ENABLE_DJANGO_TOOLBAR = False
 # See https://docs.djangoproject.com/en/3.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv("DJANGO_TMS_SECRET_KEY", "dev-secret-key-change-me")
+SECRET_KEY = os.getenv("DJANGO_TMS_SECRET_KEY", "local-development-only-change-before-deployment")
 PBKDF2_ITERATIONS = int(os.getenv("DJANGO_TMS_PBKDF2_ITERATIONS", "3"))
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv("DJANGO_TMS_DEBUG", "True").lower() in ("1", "true", "yes")
+DEBUG = os.getenv("DJANGO_DEBUG", os.getenv("DJANGO_TMS_DEBUG", "1")).lower() in ("1", "true", "yes")
 
-ALLOWED_HOSTS = [h.strip() for h in os.getenv("ALLOWED_HOSTS", "*").split(",") if h.strip()]
+ALLOWED_HOSTS = [
+    h.strip()
+    for h in os.getenv("DJANGO_ALLOWED_HOSTS", os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1,testserver,*")).split(",")
+    if h.strip()
+]
 
 BASE_URL = os.getenv("BASE_URL", "http://127.0.0.1:8000")
 DEMO_MODE = os.getenv("DEMO_MODE", "True").lower() in ("1", "true", "yes")
@@ -88,6 +92,7 @@ INSTALLED_APPS = [
     'logistics.apps.LogisticsConfig',
     'utils',
     'courier.apps.CourierConfig',
+    'workspace',
 ]
 import importlib.util
 if DEBUG and importlib.util.find_spec("django_extensions") is not None:
@@ -149,18 +154,24 @@ WSGI_APPLICATION = 'pravahos.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/3.1/ref/settings/#databases
 
-# Database: MySQL in production, or SQLite when DJANGO_TMS_DB_ENGINE=sqlite (Local Demo / Tests)
+# Database: MySQL when configured (and not in sqlite/test mode), otherwise SQLite
 import sys as _sys
 _USE_SQLITE = (
     os.getenv("DJANGO_TMS_DB_ENGINE", "").lower() == "sqlite"
     or "test" in _sys.argv
+    or not os.getenv("DJANGO_TMS_MYSQL_DATABASE_NAME")
 )
 if _USE_SQLITE:
-    (BASE_DIR / "data").mkdir(parents=True, exist_ok=True)
+    _sqlite_path = Path(
+        os.getenv("DJANGO_SQLITE_PATH")
+        or os.getenv("DJANGO_TMS_SQLITE_PATH")
+        or (BASE_DIR / "data" / "pravahos.db")
+    )
+    _sqlite_path.parent.mkdir(parents=True, exist_ok=True)
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': os.getenv("DJANGO_TMS_SQLITE_PATH", os.path.join(BASE_DIR, "data", "pravahos.db")),
+            'NAME': str(_sqlite_path),
         }
     }
 else:
@@ -174,6 +185,14 @@ else:
             'PORT': os.getenv("DJANGO_TMS_MYSQL_PORT"),
         }
     }
+
+LOGIN_URL = "/accounts/login/"
+LOGIN_REDIRECT_URL = "/"
+LOGOUT_REDIRECT_URL = "/accounts/login/"
+MEDIA_ROOT = BASE_DIR / "media"
+DATA_UPLOAD_MAX_MEMORY_SIZE = 6 * 1024 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
+DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 
 
 # Password validation
@@ -200,7 +219,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = os.getenv('DJANGO_TIME_ZONE', 'Asia/Kolkata')
 
 USE_I18N = True
 
