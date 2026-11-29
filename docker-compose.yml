@@ -1,0 +1,34 @@
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "8000"
+      BASE_URL: "${BASE_URL:-http://127.0.0.1:8000}"
+      DJANGO_TMS_SECRET_KEY: "${DJANGO_TMS_SECRET_KEY:-dev-secret-key-change-me}"
+      DJANGO_TMS_DB_ENGINE: "mysql"
+      DJANGO_TMS_MYSQL_DATABASE_NAME: "pravahos"
+      DJANGO_TMS_MYSQL_USER: "root"
+      DJANGO_TMS_MYSQL_PASSWORD: "toor"
+      DJANGO_TMS_MYSQL_HOST: "mysql"
+      DJANGO_TMS_MYSQL_PORT: "3306"
+      DEMO_MODE: "true"
+    depends_on:
+      - mysql
+      - redis
+
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: pravahos
+      MYSQL_ROOT_PASSWORD: toor
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  redis:
+    image: redis:7-alpine
+
+volumes:
+  mysql_data:

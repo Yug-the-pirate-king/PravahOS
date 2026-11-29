@@ -1,0 +1,92 @@
+{% extends "courier/base.html" %}
+{% block title %}Local Demo Console | {{ app_name }}{% endblock %}
+{% block content %}
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+    <h1>Laptop Local Demo Console</h1>
+    <button class="btn btn-danger btn-sm" onclick="resetDemo()">Reset Demo Data</button>
+  </div>
+  <div id="checklist-box" class="muted">Checking network &amp; BASE_URL...</div>
+</div>
+
+<div class="card">
+  <h2>Point Your Phone Camera at These Live Parcel QRs</h2>
+  <p class="muted">Log in on your phone first (e.g. <code>driver_raj</code>) &rarr; scan with native camera &rarr; tap Confirm button!</p>
+  <div id="demo-qrs" class="grid-2 stack-xs">Loading...</div>
+</div>
+
+<div class="card">
+  <h2>Mock SMS / WhatsApp / OTP Inbox</h2>
+  <button class="btn btn-outline btn-sm" onclick="loadInbox()">Refresh Inbox</button>
+  <div id="demo-inbox" style="margin-top:8px">Loading...</div>
+</div>
+
+<div class="card">
+  <h2>Live Scan Events Stream (Raw JSON)</h2>
+  <div id="live-events" class="mono" style="font-size:0.78rem;max-height:280px;overflow:auto;background:#0f172a;color:#e2e8f0;padding:10px;border-radius:8px">Waiting for scans...</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function resetDemo() {
+  if (!confirm("Reset database to fresh seeded demo state?")) return;
+  await window.apiJson("/api/v1/demo/reset", { method: "POST" });
+  loadConsole();
+}
+
+async function loadInbox() {
+  const msgs = await window.apiJson("/api/v1/demo/inbox");
+  document.getElementById("demo-inbox").innerHTML = msgs.map(m => `
+    <div style="padding:8px 0;border-bottom:1px solid var(--border)">
+      <strong>[${m.channel}] ${m.template_key}</strong> &rarr; ${m.recipient_phone}
+      ${m.otp_code ? `<span class="badge badge-OUT_FOR_DELIVERY">OTP: ${m.otp_code}</span>` : ''}
+      <div>${m.body}</div>
+    </div>
+  `).join("");
+}
+
+function appendLiveEvent(ev) {
+  const el = document.getElementById("live-events");
+  const line = document.createElement("pre");
+  line.style.margin = "0 0 8px 0";
+  line.style.borderBottom = "1px solid #334155";
+  line.style.paddingBottom = "6px";
+  line.textContent = JSON.stringify(ev, null, 2);
+  el.prepend(line);
+}
+
+async function loadConsole() {
+  const chk = await window.apiJson("/api/v1/demo/checklist");
+  document.getElementById("checklist-box").innerHTML = `
+    <div class="alert ${chk.qr_uses_localhost_warning ? 'alert-warn' : 'alert-ok'}">
+      <strong>Phone URL:</strong> ${chk.recommended_phone_url} |
+      <strong>BASE_URL:</strong> ${chk.configured_base_url}
+      ${chk.qr_uses_localhost_warning ? '<br>Tip: Open this console via your LAN IP (' + chk.recommended_phone_url + '/demo) or set BASE_URL so phone cameras resolve the host.' : ''}
+    </div>`;
+
+  document.getElementById("demo-qrs").innerHTML = chk.sample_waybills.slice(0, 4).map(w => `
+    <div class="card" style="text-align:center;margin:0">
+      <strong>${w.waybill_number}</strong> <span class="badge badge-${w.status}">${w.status}</span>
+      <div style="margin:8px 0"><img src="/api/v1/shipments/${w.waybill_number}/qr.svg" style="max-width:150px"></div>
+      <a class="btn btn-outline btn-sm" href="${w.scan_url}" target="_blank">Open /s/...</a>
+    </div>
+  `).join("");
+
+  await loadInbox();
+  const recent = await window.apiJson("/api/v1/demo/live-events");
+  document.getElementById("live-events").innerHTML = "";
+  recent.events.slice().reverse().forEach(appendLiveEvent);
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  loadConsole();
+  const es = new EventSource("/api/v1/demo/events/stream");
+  ["scan_recorded", "delivered", "delivery_failed", "shipment_booked", "demo_message"].forEach(name => {
+    es.addEventListener(name, (e) => {
+      try { appendLiveEvent(JSON.parse(e.data)); } catch(_) {}
+      if (name === "demo_message") loadInbox();
+    });
+  });
+});
+</script>
+{% endblock %}

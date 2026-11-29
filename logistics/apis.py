@@ -201,7 +201,7 @@ def get_truck_info(request):
         return api_json_response('Missing parameter "truck_id".', truck_info={})
     try:
         truck = Truck.objects.get(id=truck_id)
-    except Department.DoesNotExist:
+    except Truck.DoesNotExist:
         return api_json_response("Truck does not exist!", 404, truck_info={})
     return api_json_response("success", 200, truck_info={
         "number_plate": truck.number_plate,
@@ -220,7 +220,7 @@ def get_user_info(request):
         return api_json_response('Missing parameter "user_id".', perms=[])
     try:
         user = User.objects.get(id=user_id)
-    except Department.DoesNotExist:
+    except User.DoesNotExist:
         return api_json_response("User does not exist!", 404, perms=[])
     user_info_dic = model_to_dict_(user)
     user_info_dic.pop("password")
@@ -240,7 +240,7 @@ def get_user_permission(request):
         return api_json_response('Missing parameter "user_id".', perms=[])
     try:
         user = User.objects.get(id=user_id)
-    except Department.DoesNotExist:
+    except User.DoesNotExist:
         return api_json_response("User does not exist!", 404, perms=[])
     return api_json_response("success", 200, perms=list(user.permission.all().values_list("name", flat=True)))
 

@@ -1,0 +1,148 @@
+{% extends "courier/base.html" %}
+{% block title %}Book Shipment | {{ app_name }}{% endblock %}
+{% block content %}
+<div class="card">
+  <h1 data-i18n="book_shipment">Book Shipment</h1>
+  <div class="grid-2 stack-xs">
+    <div>
+      <label>Origin Hub</label>
+      <select id="b-orig">
+        {% for h in hubs %}<option value="{{ h.id }}">{{ h.code }} - {{ h.city }}</option>{% endfor %}
+      </select>
+    </div>
+    <div>
+      <label>Destination Hub</label>
+      <select id="b-dest">
+        {% for h in hubs %}<option value="{{ h.id }}" {% if forloop.counter == 3 %}selected{% endif %}>{{ h.code }} - {{ h.city }}</option>{% endfor %}
+      </select>
+    </div>
+  </div>
+
+  <div class="grid-2 stack-xs">
+    <div>
+      <label>Sender Name</label>
+      <input id="b-sname" value="{{ user.full_name|default:'Meera Retail Pvt Ltd' }}">
+      <label>Sender Phone</label>
+      <input id="b-sphone" value="{{ user.phone|default:'+919800000021' }}">
+      <label>Sender Address</label>
+      <input id="b-saddr" value="Unit 14, Lower Parel, Mumbai 400013">
+    </div>
+    <div>
+      <label>Receiver Name</label>
+      <input id="b-rname" placeholder="Receiver full name">
+      <label>Receiver Phone</label>
+      <input id="b-rphone" placeholder="+9198...">
+      <label>Receiver Address</label>
+      <input id="b-raddr" placeholder="Street, city, pin">
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div>
+      <label>Weight (kg)</label>
+      <input id="b-wt" type="number" step="0.1" value="1.5" onchange="calcQuote()">
+    </div>
+    <div>
+      <label>Service Type</label>
+      <select id="b-svc" onchange="calcQuote()">
+        <option value="express">Express</option>
+        <option value="standard">Standard</option>
+        <option value="same_day">Same Day</option>
+        <option value="freight">Freight</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div>
+      <label>COD Amount (0 = Prepaid)</label>
+      <input id="b-cod" type="number" step="1" value="0" onchange="calcQuote()">
+    </div>
+    <div>
+      <label>Declared Value (INR)</label>
+      <input id="b-val" type="number" step="1" value="2500">
+    </div>
+  </div>
+
+  <div id="quote-box" class="alert alert-ok" style="margin-top:10px">Estimated Quote: calculating...</div>
+  <button class="btn btn-primary btn-block" onclick="submitBooking()">Create Waybill &amp; Generate QR</button>
+  <div id="book-err" style="margin-top:8px"></div>
+</div>
+
+<div class="card hidden" id="booked-result">
+  <h2>Parcel Ready — Show My QR</h2>
+  <p class="muted">Waybill: <strong id="res-wb"></strong> | Scan URL: <a id="res-link" href="#" target="_blank"></a></p>
+  <div style="text-align:center;margin:10px 0">
+    <img id="res-qr" style="max-width:220px;border:1px solid var(--border);border-radius:10px;padding:6px;background:#fff">
+    <div style="margin-top:8px"><img id="res-c128" style="max-width:260px"></div>
+  </div>
+  <div class="grid-2 stack-xs">
+    <a id="btn-pdf" class="btn btn-primary" target="_blank">4x6 Thermal Label (PDF)</a>
+    <a id="btn-rec" class="btn btn-secondary" target="_blank">Pickup Receipt (A4 PDF)</a>
+    <a id="btn-zpl" class="btn btn-outline" target="_blank">Download ZPL</a>
+    <a id="btn-tspl" class="btn btn-outline" target="_blank">Download TSPL</a>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function calcQuote() {
+  const codAmt = parseFloat(document.getElementById("b-cod").value || "0");
+  try {
+    const q = await window.apiJson("/api/v1/shipments/quote", {
+      method: "POST",
+      body: JSON.stringify({
+        origin_hub_id: parseInt(document.getElementById("b-orig").value, 10),
+        dest_hub_id: parseInt(document.getElementById("b-dest").value, 10),
+        service_type: document.getElementById("b-svc").value,
+        weight_kg: parseFloat(document.getElementById("b-wt").value || "1"),
+        is_cod: codAmt > 0,
+        cod_amount: codAmt
+      })
+    });
+    document.getElementById("quote-box").textContent =
+      `Quote: INR ${q.quoted_price} | Est Cost: INR ${q.estimated_cost} | Chargeable: ${q.chargeable_weight_kg} kg | ETA: ${q.eta_hours}h`;
+  } catch (_) {}
+}
+document.addEventListener("DOMContentLoaded", calcQuote);
+
+async function submitBooking() {
+  const err = document.getElementById("book-err");
+  err.innerHTML = "";
+  const codAmt = parseFloat(document.getElementById("b-cod").value || "0");
+  try {
+    const d = await window.apiJson("/api/v1/shipments", {
+      method: "POST",
+      body: JSON.stringify({
+        origin_hub_id: parseInt(document.getElementById("b-orig").value, 10),
+        dest_hub_id: parseInt(document.getElementById("b-dest").value, 10),
+        sender_name: document.getElementById("b-sname").value,
+        sender_phone: document.getElementById("b-sphone").value,
+        sender_address: document.getElementById("b-saddr").value,
+        receiver_name: document.getElementById("b-rname").value || "Demo Receiver",
+        receiver_phone: document.getElementById("b-rphone").value || "+919899990000",
+        receiver_address: document.getElementById("b-raddr").value || "MG Road, Bengaluru",
+        service_type: document.getElementById("b-svc").value,
+        weight_kg: parseFloat(document.getElementById("b-wt").value || "1"),
+        is_cod: codAmt > 0,
+        cod_amount: codAmt,
+        declared_value: parseFloat(document.getElementById("b-val").value || "0"),
+        idempotency_key: "book_" + Date.now()
+      })
+    });
+    document.getElementById("booked-result").classList.remove("hidden");
+    document.getElementById("res-wb").textContent = d.waybill_number;
+    document.getElementById("res-link").href = d.scan_url;
+    document.getElementById("res-link").textContent = d.scan_url;
+    document.getElementById("res-qr").src = `/api/v1/shipments/${d.waybill_number}/qr.svg`;
+    document.getElementById("res-c128").src = `/api/v1/shipments/${d.waybill_number}/barcode.svg`;
+    document.getElementById("btn-pdf").href = `/api/v1/shipments/${d.waybill_number}/label?fmt=pdf`;
+    document.getElementById("btn-rec").href = `/api/v1/shipments/${d.waybill_number}/receipt?paper=A4`;
+    document.getElementById("btn-zpl").href = `/api/v1/shipments/${d.waybill_number}/label?fmt=zpl`;
+    document.getElementById("btn-tspl").href = `/api/v1/shipments/${d.waybill_number}/label?fmt=tspl`;
+  } catch (e) {
+    err.innerHTML = `<div class="alert alert-err">${e.message}</div>`;
+  }
+}
+</script>
+{% endblock %}

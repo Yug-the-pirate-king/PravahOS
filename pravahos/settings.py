@@ -56,13 +56,21 @@ ENABLE_DJANGO_TOOLBAR = False
 # See https://docs.djangoproject.com/en/3.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv("DJANGO_TMS_SECRET_KEY")
-PBKDF2_ITERATIONS = 3
+SECRET_KEY = os.getenv("DJANGO_TMS_SECRET_KEY", "dev-secret-key-change-me")
+PBKDF2_ITERATIONS = int(os.getenv("DJANGO_TMS_PBKDF2_ITERATIONS", "3"))
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.getenv("DJANGO_TMS_DEBUG", "True").lower() in ("1", "true", "yes")
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [h.strip() for h in os.getenv("ALLOWED_HOSTS", "*").split(",") if h.strip()]
+
+BASE_URL = os.getenv("BASE_URL", "http://127.0.0.1:8000")
+DEMO_MODE = os.getenv("DEMO_MODE", "True").lower() in ("1", "true", "yes")
+OTP_TTL_SECONDS = int(os.getenv("OTP_TTL_SECONDS", "600"))
+HANDSHAKE_TTL_SECONDS = int(os.getenv("HANDSHAKE_TTL_SECONDS", "300"))
+SCAN_GAP_ALERT_MINUTES = int(os.getenv("SCAN_GAP_ALERT_MINUTES", "180"))
+MAX_DELIVERY_ATTEMPTS = int(os.getenv("MAX_DELIVERY_ATTEMPTS", "3"))
+COURIER_MEDIA_DIR = os.path.join(BASE_DIR, "data", "media")
 
 
 # Application definition
@@ -79,15 +87,13 @@ INSTALLED_APPS = [
     # 'django_filters',
     'logistics.apps.LogisticsConfig',
     'utils',
+    'courier.apps.CourierConfig',
 ]
-if DEBUG:
-    try:
-        import django_extensions
-        INSTALLED_APPS.append('django_extensions')
-        # print SQL queries in shell_plus
-        SHELL_PLUS_PRINT_SQL = True
-    except ImportError:
-        pass
+import importlib.util
+if DEBUG and importlib.util.find_spec("django_extensions") is not None:
+    INSTALLED_APPS.append('django_extensions')
+    # print SQL queries in shell_plus
+    SHELL_PLUS_PRINT_SQL = True
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -110,17 +116,13 @@ MIDDLEWARE = [
 # Django Debug Toolbar
 if ENABLE_DJANGO_TOOLBAR:
     # debug_toolbar depends on django.contrib.staticfiles
-    if DEBUG and 'django.contrib.staticfiles' in INSTALLED_APPS:
-        try:
-            import debug_toolbar
-            INSTALLED_APPS.append('debug_toolbar')
-            MIDDLEWARE.append('debug_toolbar.middleware.DebugToolbarMiddleware')
-            # Internal IPs
-            INTERNAL_IPS = [
-                '127.0.0.1',
-            ]
-        except ImportError:
-            pass
+    if DEBUG and 'django.contrib.staticfiles' in INSTALLED_APPS and importlib.util.find_spec("debug_toolbar") is not None:
+        INSTALLED_APPS.append('debug_toolbar')
+        MIDDLEWARE.append('debug_toolbar.middleware.DebugToolbarMiddleware')
+        # Internal IPs
+        INTERNAL_IPS = [
+            '127.0.0.1',
+        ]
 
 ROOT_URLCONF = 'pravahos.urls'
 
@@ -147,16 +149,31 @@ WSGI_APPLICATION = 'pravahos.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/3.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.mysql',
-        'NAME': os.getenv("DJANGO_TMS_MYSQL_DATABASE_NAME"),
-        'USER': os.getenv("DJANGO_TMS_MYSQL_USER"),
-        'PASSWORD': os.getenv("DJANGO_TMS_MYSQL_PASSWORD"),
-        'HOST': os.getenv("DJANGO_TMS_MYSQL_HOST"),
-        'PORT': os.getenv("DJANGO_TMS_MYSQL_PORT"),
+# Database: MySQL in production, or SQLite when DJANGO_TMS_DB_ENGINE=sqlite (Local Demo / Tests)
+import sys as _sys
+_USE_SQLITE = (
+    os.getenv("DJANGO_TMS_DB_ENGINE", "").lower() == "sqlite"
+    or "test" in _sys.argv
+)
+if _USE_SQLITE:
+    (BASE_DIR / "data").mkdir(parents=True, exist_ok=True)
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': os.getenv("DJANGO_TMS_SQLITE_PATH", os.path.join(BASE_DIR, "data", "pravahos.db")),
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.mysql',
+            'NAME': os.getenv("DJANGO_TMS_MYSQL_DATABASE_NAME"),
+            'USER': os.getenv("DJANGO_TMS_MYSQL_USER"),
+            'PASSWORD': os.getenv("DJANGO_TMS_MYSQL_PASSWORD"),
+            'HOST': os.getenv("DJANGO_TMS_MYSQL_HOST"),
+            'PORT': os.getenv("DJANGO_TMS_MYSQL_PORT"),
+        }
+    }
 
 
 # Password validation

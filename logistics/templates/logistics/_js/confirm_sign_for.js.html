@@ -62,7 +62,7 @@ $(document).ready(function() {
       }
     )
   });
-  $("#button_sign_for_submit").click(function() {
+  function submitSignFor(andPrint) {
     let added_waybill_ids = [];
     $(".card[data-waybill_id]").each(function() {
       added_waybill_ids.push(parseInt($(this).attr("data-waybill_id")));
@@ -86,12 +86,17 @@ $(document).ready(function() {
       },
       function(data, status) {
         if (data.code === 200) {
+          if (andPrint && added_waybill_ids.length) {
+            window.open("/api/v1/shipments/" + added_waybill_ids[0] + "/receipt?paper=A4", "_blank");
+          }
           window.location.replace("{% url 'logistics:manage_sign_for' %}");
         } else {
           alert_dialog("Submission failed: " + data.data.message);
         }
       }
     )
-  });
+  }
+  $("#button_sign_for_submit").click(function() { submitSignFor(false); });
+  $("#button_sign_for_submit_and_print").click(function() { submitSignFor(true); });
 });
 // </script>

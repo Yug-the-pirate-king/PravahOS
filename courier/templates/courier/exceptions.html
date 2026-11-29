@@ -1,0 +1,80 @@
+{% extends "courier/base.html" %}
+{% block title %}Exceptions &amp; Claims | {{ app_name }}{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Exceptions &amp; Incident Queue</h1>
+  <div id="exc-summary" class="muted">Loading...</div>
+  <hr style="margin:10px 0;border:none;border-top:1px solid var(--border)">
+  <h3>Raise Exception</h3>
+  <div class="grid-2 stack-xs">
+    <input id="ex-wb" placeholder="Waybill (e.g. SW261129-1001)">
+    <select id="ex-type">
+      <option value="DELAYED">Delayed</option>
+      <option value="DAMAGED">Damaged</option>
+      <option value="LOST">Lost</option>
+      <option value="CUSTOMS_HOLD">Held at Customs</option>
+      <option value="REROUTED">Rerouted</option>
+      <option value="ADDRESS_ISSUE">Address Issue</option>
+      <option value="REFUSED">Refused</option>
+      <option value="WEATHER">Weather / Force Majeure</option>
+      <option value="SCAN_MISMATCH">Scan Mismatch</option>
+    </select>
+  </div>
+  <input id="ex-title" placeholder="Short incident summary" style="margin-top:8px">
+  <button class="btn btn-danger btn-block" style="margin-top:8px" onclick="createExc()">Log Incident</button>
+</div>
+<div id="exc-list"></div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function createExc() {
+  await window.apiJson("/api/v1/exceptions", {
+    method: "POST",
+    body: JSON.stringify({
+      waybill_number: document.getElementById("ex-wb").value.trim(),
+      exception_type: document.getElementById("ex-type").value,
+      title: document.getElementById("ex-title").value || "Operational exception",
+      severity: "HIGH"
+    })
+  });
+  loadExceptions();
+}
+async function resolveExc(code) {
+  await window.apiJson(`/api/v1/exceptions/${code}`, { method: "PATCH", body: JSON.stringify({ status: "RESOLVED" }) });
+  loadExceptions();
+}
+async function fileClaim(excId) {
+  const amt = prompt("Claimed amount (INR):", "1500");
+  if (!amt) return;
+  const d = await window.apiJson("/api/v1/exceptions/claims", {
+    method: "POST",
+    body: JSON.stringify({ exception_id: excId, claimed_amount: parseFloat(amt) })
+  });
+  alert("Claim submitted: " + d.claim_code + " (Declared value: INR " + d.declared_value + ")");
+}
+async function loadExceptions() {
+  try {
+    const d = await window.apiJson("/api/v1/exceptions");
+    document.getElementById("exc-summary").textContent =
+      "Open by type: " + JSON.stringify(d.open_by_type) + " | By hub: " + JSON.stringify(d.open_by_hub);
+    document.getElementById("exc-list").innerHTML = d.items.map(ex => `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <strong>${ex.ticket_code} (${ex.waybill_number})</strong>
+          <span class="badge">${ex.exception_type} | ${ex.status} ${ex.escalated ? '| SLA ESCALATED' : ''}</span>
+        </div>
+        <p>${ex.title}</p>
+        <div class="muted">${ex.notes.map(n => `[${n.is_customer_visible ? 'Customer' : 'Internal'}] ${n.body}`).join("<br>")}</div>
+        <div class="grid-2" style="margin-top:8px">
+          <button class="btn btn-success btn-sm" onclick="resolveExc('${ex.ticket_code}')">Resolve</button>
+          <button class="btn btn-outline btn-sm" onclick="fileClaim(${ex.id})">File Claim</button>
+        </div>
+      </div>
+    `).join("");
+  } catch (e) {
+    document.getElementById("exc-list").innerHTML = `<div class="alert alert-warn">Sign in to view exceptions.</div>`;
+  }
+}
+document.addEventListener("DOMContentLoaded", loadExceptions);
+</script>
+{% endblock %}

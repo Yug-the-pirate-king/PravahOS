@@ -230,8 +230,12 @@ def welcome(request):
     if logged_user_type not in (User.Types.Administrator, User.Types.Company):
         today_sign_for = today_sign_for.filter(dst_department__id=request.session["user"]["department_id"])
     dic["today"]["sign_for"] = today_sign_for.count()
-    # Pending confirmation orders
-    dic["wait"]["waybill"] = 0
+    # Pending confirmation orders (mobile BOOKED queue)
+    try:
+        from courier.models import Parcel
+        dic["wait"]["waybill"] = Parcel.objects.filter(current_status="BOOKED").count()
+    except Exception:
+        dic["wait"]["waybill"] = 0
     # Pending dispatch
     if logged_user_type == User.Types.GoodsYard:
         dic["wait"]["transport_out"] = Waybill.objects.filter(

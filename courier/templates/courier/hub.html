@@ -1,0 +1,129 @@
+{% extends "courier/base.html" %}
+{% block title %}Hub Operations | {{ app_name }}{% endblock %}
+{% block content %}
+<div class="card">
+  <h1 data-i18n="hub_ops">Hub Operations &amp; Bulk Scan</h1>
+  <p class="muted">Use a Bluetooth/USB keyboard-wedge barcode scanner (Enter after each scan), native phone camera, or optional HTTPS camera.</p>
+
+  <div class="grid-2 stack-xs">
+    <div>
+      <label>Scan Action</label>
+      <select id="bulk-event">
+        <option value="HUB_IN">Hub In</option>
+        <option value="HUB_OUT">Hub Out</option>
+      </select>
+    </div>
+    <div>
+      <label>Manifest (optional mismatch check)</label>
+      <input id="bulk-mf" placeholder="e.g. MF-BOM-DEL-01">
+    </div>
+  </div>
+
+  <label>Keyboard-Wedge Bulk Scanner Input (Press Enter per parcel)</label>
+  <input id="bulk-input" placeholder="Scan barcode or type waybill and press Enter..." autofocus>
+  <div class="grid-2" style="margin-top:8px">
+    <div class="alert alert-ok" style="margin:0">Scanned Counter: <strong id="bulk-count">0</strong></div>
+    <button class="btn btn-primary" onclick="flushBulkBatch()">Submit Batch</button>
+  </div>
+  <div id="bulk-log" style="margin-top:8px"></div>
+</div>
+
+<div class="card">
+  <h2>Scan-Gap &amp; Overdue Hub Alerts</h2>
+  <button class="btn btn-outline btn-sm" onclick="loadAlerts()">Refresh Alerts</button>
+  <div id="gap-alerts" style="margin-top:8px">Loading...</div>
+</div>
+
+<div class="card">
+  <h2>Manifests &amp; Consolidation</h2>
+  <div class="grid-2 stack-xs">
+    <input id="new-mf-wbs" placeholder="Waybills comma-separated (SW...)">
+    <button class="btn btn-secondary" onclick="createManifest()">Create BOM&rarr;DEL Manifest</button>
+  </div>
+  <div id="hub-manifests" style="margin-top:10px">Loading...</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/courier/js/scanner.js"></script>
+<script>
+let scannedQueue = [];
+document.getElementById("bulk-input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    const val = e.target.value.trim();
+    if (!val) return;
+    scannedQueue.push(val);
+    e.target.value = "";
+    document.getElementById("bulk-count").textContent = scannedQueue.length;
+    window.playBeep(true);
+  }
+});
+
+async function flushBulkBatch() {
+  if (!scannedQueue.length) {
+    const cur = document.getElementById("bulk-input").value.trim();
+    if (cur) scannedQueue.push(cur);
+  }
+  if (!scannedQueue.length) return;
+  const log = document.getElementById("bulk-log");
+  try {
+    const d = await window.apiJson("/api/v1/scans/bulk", {
+      method: "POST",
+      body: JSON.stringify({
+        codes: scannedQueue,
+        event_type: document.getElementById("bulk-event").value,
+        manifest_code: document.getElementById("bulk-mf").value.trim() || null
+      })
+    });
+    log.innerHTML = `<div class="alert alert-ok">Processed ${d.succeeded}/${d.total}</div>` +
+      d.results.map(r => `<div class="muted">${r.code}: ${r.ok ? r.current_status : r.message}</div>`).join("");
+    scannedQueue = [];
+    document.getElementById("bulk-count").textContent = "0";
+    loadHubData();
+  } catch (e) { log.innerHTML = `<div class="alert alert-err">${e.message}</div>`; }
+}
+
+async function createManifest() {
+  const wbs = document.getElementById("new-mf-wbs").value.split(",").map(s => s.trim()).filter(Boolean);
+  await window.apiJson("/api/v1/hub/manifests", {
+    method: "POST",
+    body: JSON.stringify({ origin_hub_id: 1, dest_hub_id: 3, waybill_numbers: wbs })
+  });
+  loadHubData();
+}
+
+async function reconcileManifest(code) {
+  const d = await window.apiJson(`/api/v1/hub/manifests/${code}/reconcile-arrival`, { method: "POST" });
+  alert(`Reconciled ${code}. Mismatches/Missing: ${d.mismatch_count} (${d.missing_waybills.join(", ")})`);
+  loadHubData();
+}
+
+async function loadAlerts() {
+  const el = document.getElementById("gap-alerts");
+  try {
+    const d = await window.apiJson("/api/v1/hub/alerts/scan-gaps?threshold_minutes=120");
+    el.innerHTML = d.alerts.length ? d.alerts.map(a =>
+      `<div class="alert alert-warn">${a.waybill_number} (${a.current_status}) &mdash; ${a.minutes_since_scan} mins since last scan ${a.overdue_at_hub ? '[OVERDUE AT HUB]' : ''}</div>`
+    ).join("") : "<div class='alert alert-ok'>No scan-gap alerts.</div>";
+  } catch (e) { el.innerHTML = `<div class="alert alert-warn">Sign in as Hub Staff/Admin to view alerts.</div>`; }
+}
+
+async function loadHubData() {
+  loadAlerts();
+  const el = document.getElementById("hub-manifests");
+  try {
+    const mfs = await window.apiJson("/api/v1/hub/manifests");
+    el.innerHTML = mfs.map(m => `
+      <div class="card" style="margin-bottom:8px">
+        <strong>${m.manifest_code}</strong> <span class="badge">${m.status}</span> (${m.origin_hub}&rarr;${m.dest_hub}, ${m.parcel_count} parcels, mismatches: ${m.mismatches})
+        <div class="grid-2" style="margin-top:8px">
+          <a class="btn btn-outline btn-sm" href="/api/v1/shipments/manifest/${m.manifest_code}/labels.pdf" target="_blank">Bulk Print Labels</a>
+          <button class="btn btn-primary btn-sm" onclick="reconcileManifest('${m.manifest_code}')">Reconcile Arrival</button>
+        </div>
+      </div>
+    `).join("");
+  } catch (e) { el.innerHTML = ""; }
+}
+document.addEventListener("DOMContentLoaded", loadHubData);
+</script>
+{% endblock %}

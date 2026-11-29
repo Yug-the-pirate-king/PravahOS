@@ -1,0 +1,50 @@
+{% extends "courier/base.html" %}
+{% block title %}KPIs &amp; Driver Scorecard | {{ app_name }}{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Operations KPIs &amp; Scorecard</h1>
+  <div class="grid-2" id="kpi-cards">
+    <div class="alert alert-ok">Loading KPIs...</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Driver Scorecard</h2>
+  <div id="drv-scorecard" class="table-wrap">Loading...</div>
+</div>
+
+<div class="card">
+  <h2>Demo Route Optimization (MVP 5)</h2>
+  <p class="muted">Heuristically sequences active stops by delivery priority, COD, and destination hub.</p>
+  <div id="route-plan">Loading...</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function loadDashboard() {
+  try {
+    const k = await window.apiJson("/api/v1/kpis/summary");
+    document.getElementById("kpi-cards").innerHTML = `
+      <div class="card"><strong>On-Time %</strong><div style="font-size:1.5rem">${k.on_time_pct}%</div></div>
+      <div class="card"><strong>1st-Attempt Delivery</strong><div style="font-size:1.5rem">${k.first_attempt_delivery_pct}%</div></div>
+      <div class="card"><strong>Exception Rate</strong><div style="font-size:1.5rem">${k.exception_rate_pct}%</div></div>
+      <div class="card"><strong>Cost / Drop</strong><div style="font-size:1.5rem">INR ${k.cost_per_drop}</div></div>
+    `;
+    document.getElementById("drv-scorecard").innerHTML = `
+      <table><thead><tr><th>Driver</th><th>Delivered</th><th>1st-Attempt%</th><th>Avg Hrs</th><th>Scan Compliance</th></tr></thead><tbody>
+      ${k.driver_scorecard.map(d => `<tr>
+        <td><strong>${d.driver_name}</strong></td><td>${d.delivered_count}/${d.assigned_count}</td>
+        <td>${d.first_attempt_pct}%</td><td>${d.avg_hours_to_deliver}h</td><td>${d.scan_compliance_pct}%</td>
+      </tr>`).join("")}</tbody></table>`;
+
+    const r = await window.apiJson("/api/v1/kpis/demo-route-plan");
+    document.getElementById("route-plan").innerHTML = r.stops.map(s =>
+      `<div style="padding:6px 0;border-bottom:1px solid var(--border)"><strong>#${s.seq} [${s.action}]</strong> ${s.waybill_number} &mdash; ${s.receiver_name} (${s.address})</div>`
+    ).join("") || "<p class='muted'>All stops completed!</p>";
+  } catch (e) {
+    document.getElementById("kpi-cards").innerHTML = `<div class="alert alert-warn">Sign in to view KPIs.</div>`;
+  }
+}
+document.addEventListener("DOMContentLoaded", loadDashboard);
+</script>
+{% endblock %}

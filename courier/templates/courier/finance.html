@@ -1,0 +1,60 @@
+{% extends "courier/base.html" %}
+{% block title %}Cost, COD &amp; Profitability | {{ app_name }}{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Cost, COD &amp; Waybill Profitability</h1>
+  <div id="fin-summary" class="alert alert-ok">Loading...</div>
+  <div class="grid-2">
+    <a class="btn btn-outline btn-sm" href="/api/v1/finance/export?fmt=csv">Export CSV</a>
+    <a class="btn btn-primary btn-sm" href="/api/v1/finance/export?fmt=xlsx">Export Excel (.xlsx)</a>
+  </div>
+</div>
+
+<div class="card">
+  <h2>COD Ledger &amp; Reconciliation</h2>
+  <div id="cod-list" class="table-wrap">Loading...</div>
+</div>
+
+<div class="card">
+  <h2>Per-Waybill P&amp;L</h2>
+  <div id="pnl-table" class="table-wrap">Loading...</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function recCod(wb, action) {
+  await window.apiJson("/api/v1/finance/cod/reconcile", { method: "POST", body: JSON.stringify({ waybill_number: wb, action }) });
+  loadFinance();
+}
+async function loadFinance() {
+  try {
+    const p = await window.apiJson("/api/v1/finance/pnl");
+    document.getElementById("fin-summary").textContent =
+      `Revenue: INR ${p.summary.total_revenue} | Cost: INR ${p.summary.total_cost} | Net Margin: INR ${p.summary.net_margin} | Variance Alerts: ${p.summary.variance_alerts}`;
+    document.getElementById("pnl-table").innerHTML = `
+      <table><thead><tr><th>Waybill</th><th>Lane</th><th>Rev</th><th>Est/Act</th><th>Margin%</th></tr></thead><tbody>
+      ${p.waybills.map(r => `<tr>
+        <td><strong>${r.waybill_number}</strong></td><td>${r.lane}</td>
+        <td>${r.revenue}</td><td>${r.estimated_cost} / ${r.actual_cost}</td>
+        <td>${r.margin_pct}% ${r.variance_flag ? '<span class="badge badge-FAILED_DELIVERY">VAR!</span>' : ''}</td>
+      </tr>`).join("")}</tbody></table>`;
+
+    const c = await window.apiJson("/api/v1/finance/cod");
+    document.getElementById("cod-list").innerHTML = `
+      <table><thead><tr><th>Waybill</th><th>Driver</th><th>Expected</th><th>Collected</th><th>Status</th><th>Action</th></tr></thead><tbody>
+      ${c.items.map(i => `<tr>
+        <td>${i.waybill_number}</td><td>${i.driver}</td><td>${i.expected_cod}</td><td>${i.collected_cod}</td>
+        <td><span class="badge">${i.collection_status}</span></td>
+        <td>
+          ${i.collection_status === 'COLLECTED_BY_DRIVER' ? `<button class="btn btn-primary btn-sm" onclick="recCod('${i.waybill_number}','RECONCILE_HUB')">Reconcile</button>` : ''}
+          ${i.collection_status === 'RECONCILED_AT_HUB' ? `<button class="btn btn-success btn-sm" onclick="recCod('${i.waybill_number}','REMIT_MERCHANT')">Remit</button>` : ''}
+        </td>
+      </tr>`).join("")}</tbody></table>`;
+  } catch (e) {
+    document.getElementById("fin-summary").className = "alert alert-warn";
+    document.getElementById("fin-summary").textContent = "Sign in as Admin / Dispatcher / Hub Staff to view finance.";
+  }
+}
+document.addEventListener("DOMContentLoaded", loadFinance);
+</script>
+{% endblock %}

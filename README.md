@@ -21,31 +21,31 @@ A practice project written in my spare time a few years ago.
 ## TODO
 
 ### Core Operations & Fulfillment
-- [ ] Implement cargo label and pickup receipt printing (PDF/thermal printer & barcode/QR generation).
-- [ ] Add Electronic Proof of Delivery (ePOD) with digital signature capture and photo upload on customer sign-for.
-- [ ] Support exception and incident management (delayed, damaged, held at customs, or rerouted shipments).
-- [ ] Add estimated vs. actual shipment cost tracking and per-waybill profitability reporting.
-- [ ] Integrate live GPS/telematics tracking and route status updates for dispatched vehicles.
+- [x] Implement cargo label and pickup receipt printing (PDF/thermal printer & barcode/QR generation). *(4×6" PDF, ZPL II, TSPL, A4/A5 pickup receipt, pure-Python QR & Code128 via `courier` app, wired to `#button_wb_print`, `#wb_reprint`, and `#button_sign_for_submit_and_print`)*
+- [x] Add Electronic Proof of Delivery (ePOD) with digital signature capture and photo upload on customer sign-for. *(OTP, single-use QR Handshake, Canvas signature + compressed photo fallback, and SHA-256 tamper-evident POD PDF)*
+- [x] Support exception and incident management (delayed, damaged, held at customs, or rerouted shipments). *(`ExceptionTicket`, SLA tracking, internal/customer notes, insurance claims)*
+- [x] Add estimated vs. actual shipment cost tracking and per-waybill profitability reporting. *(Rate cards, manifest cost allocation, P&L & variance flags, COD ledger, CSV/XLSX export)*
+- [ ] Integrate live GPS/telematics tracking and route status updates for dispatched vehicles. *(Single-tap scan `lat/lng` captured; continuous GPS telematics out of scope)*
 
 ### Connectivity & Collaboration
-- [ ] Implement real-time messaging and multi-channel notifications (in-app, email, SMS, WhatsApp/Telegram alerts).
-- [ ] Build a REST API layer (Django REST Framework) with webhooks for syncing bookings, milestones, and invoices with external ERPs, carriers, and accounting systems.
-- [ ] Add bulk data import/export and standard freight exchange formats (CSV, Excel, JSON, EDI 204/214).
-- [ ] Create a dedicated customer & partner workspace for live shipment visibility, booking requests, document uploads, and invoice downloads.
-- [ ] Add shipment-level collaboration threads and mobile-friendly approval workflows to replace off-platform calls and chats.
+- [x] Implement real-time messaging and multi-channel notifications (in-app, email, SMS, WhatsApp/Telegram alerts). *(Live SSE event stream + Local Demo SMS/WhatsApp/OTP Inbox at `/demo`)*
+- [ ] Build a REST API layer (Django REST Framework) with webhooks for syncing bookings, milestones, and invoices with external ERPs, carriers, and accounting systems. *(REST `/api/v1/*` + OpenAPI `/api/v1/docs` implemented in `courier`; DRF + outbound webhooks pending)*
+- [ ] Add bulk data import/export and standard freight exchange formats (CSV, Excel, JSON, EDI 204/214). *(CSV, `.xlsx`, and JSON exports implemented; bulk CSV import & EDI 204/214 pending)*
+- [x] Create a dedicated customer & partner workspace for live shipment visibility, booking requests, document uploads, and invoice downloads. *(Mobile booking `/book`, role-aware public tracking `/s/{token}`, receipt/label/POD downloads)*
+- [ ] Add shipment-level collaboration threads and mobile-friendly approval workflows to replace off-platform calls and chats. *(Mobile OTP/QR handshake approvals + exception notes implemented; full general chat threads pending)*
 
 ### Automation, AI & Compliance
 - [ ] Add automated document OCR/AI extraction to pre-fill waybill, invoice, and Bill of Lading/AWB entries.
-- [ ] Implement automated compliance checklists (missing customs documents, tax validation, and immutable audit logs).
-- [ ] Add predictive delay alerts and an automated status-query assistant powered by live shipment records.
+- [ ] Implement automated compliance checklists (missing customs documents, tax validation, and immutable audit logs). *(Immutable `AuditLog` + SHA-256 POD seal implemented; customs/tax checklists pending)*
+- [ ] Add predictive delay alerts and an automated status-query assistant powered by live shipment records. *(Threshold-based scan-gap & overdue-at-hub alerts implemented; AI assistant pending)*
 
 ### Architecture, Testing & DevOps
-- [ ] Decouple the frontend from Django templates (upgrade AdminLTE/Bootstrap 4 or migrate to a modern SPA frontend).
-- [ ] Introduce Celery + Redis for background jobs (notifications, heavy financial reports, and external API syncs).
-- [ ] Containerize the stack with Docker and `docker-compose` (Django, MySQL, Redis) for one-command local setup.
+- [ ] Decouple the frontend from Django templates (upgrade AdminLTE/Bootstrap 4 or migrate to a modern SPA frontend). *(Mobile-first offline PWA + JSON `/api/v1/*` added alongside AdminLTE)*
+- [ ] Introduce Celery + Redis for background jobs (notifications, heavy financial reports, and external API syncs). *(Redis included in `docker-compose.yml`; Celery worker pending)*
+- [x] Containerize the stack with Docker and `docker-compose` (Django, MySQL, Redis) for one-command local setup. *(`Dockerfile` + `docker-compose.yml` + `python run_demo.py` one-command SQLite Local Demo)*
 - [ ] Replace custom-built utilities with maintained third-party Django/Python packages.
-- [ ] Add automated unit/integration tests (`pytest-django`) and a CI workflow (GitHub Actions).
-- [ ] Write formal user documentation, local setup instructions, and OpenAPI/Swagger API docs.
+- [ ] Add automated unit/integration tests (`pytest-django`) and a CI workflow (GitHub Actions). *(Django `TestCase` suite in `courier/tests.py` passing; GitHub Actions CI pending)*
+- [x] Write formal user documentation, local setup instructions, and OpenAPI/Swagger API docs. *(Local setup + `/api/v1/openapi.json` & `/api/v1/docs`)*
 
 ## Dependencies
 
@@ -58,6 +58,22 @@ A practice project written in my spare time a few years ago.
 - **Optional packages:** `django-debug-toolbar`, `django-extensions`
 
 ## Local Setup
+
+### Option A: One-Command Unified Local Demo (SQLite + Mobile PWA + Desktop ERP)
+
+```powershell
+cd PravahOS
+.\.venv\Scripts\python.exe run_demo.py
+```
+
+This binds `0.0.0.0:8000`, auto-detects your laptop LAN IP for phone QR scanning, migrates SQLite (`data/pravahos.db`), and seeds unified demo data:
+- **Desktop ERP:** `http://<laptop-ip>:8000/tms/login` (`admin` / `demo123`)
+- **Mobile Role Switcher:** `http://<laptop-ip>:8000/mobile-login` (`driver_raj`, `hub_bom`, `sender_meera`, `dispatcher`, `admin` — password `demo123`)
+- **Laptop Demo Console (OTP Inbox & Live Events):** `http://<laptop-ip>:8000/demo`
+- **Driver PWA / Hub Bulk Scan / Mobile Booking:** `/driver`, `/hub`, `/book`, `/exceptions`, `/finance`, `/dashboard`
+- **OpenAPI Docs:** `/api/v1/docs`
+
+### Option B: Classic MySQL Setup
 
 1. **Clone the repository and enter the folder:**
    ```powershell

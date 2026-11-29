@@ -1,0 +1,87 @@
+{% extends "courier/base.html" %}
+{% block title %}Driver PWA | {{ app_name }}{% endblock %}
+{% block content %}
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+    <h1 data-i18n="driver_tasks">Driver Tasks</h1>
+    <button class="btn btn-outline btn-sm" onclick="syncOffline()">Sync Offline Queue</button>
+  </div>
+  <p class="muted">Core flow: Scan any parcel QR with your phone's built-in camera app &mdash; it opens directly into the action page.</p>
+  <div id="sync-status" class="muted"></div>
+
+  <div class="grid-2" style="margin-top:8px">
+    <input id="drv-manual" placeholder="Type waybill (e.g. SW...)">
+    <button class="btn btn-primary" onclick="openAction()">Open Parcel</button>
+  </div>
+  <button class="btn btn-outline btn-block" style="margin-top:8px" onclick="toggleCam()">Optional: In-Page Camera Scan (HTTPS)</button>
+  <div id="cam-wrap" class="hidden" style="margin-top:8px">
+    <video id="cam-video" style="width:100%;border-radius:10px;background:#000" playsinline></video>
+    <div id="cam-msg" class="muted"></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>My Active Pickups &amp; Deliveries</h2>
+  <div id="drv-tasks">Loading...</div>
+</div>
+
+<div class="card">
+  <h2>My Manifests</h2>
+  <div id="drv-manifests">Loading...</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/courier/js/scanner.js"></script>
+<script>
+let stopCam = null;
+function openAction() {
+  const v = document.getElementById("drv-manual").value.trim();
+  if (v) location.href = "/s/" + encodeURIComponent(v);
+}
+async function syncOffline() {
+  const res = await window.OfflineQueue.syncAll();
+  document.getElementById("sync-status").textContent = `Synced ${res.synced} queued actions. Remaining: ${res.remaining}`;
+  loadDriverData();
+}
+async function toggleCam() {
+  const wrap = document.getElementById("cam-wrap");
+  if (stopCam) { stopCam(); stopCam = null; wrap.classList.add("hidden"); return; }
+  wrap.classList.remove("hidden");
+  stopCam = await window.startInPageCameraScanner(
+    document.getElementById("cam-video"),
+    (val) => {
+      const tok = val.includes("/s/") ? val.split("/s/").pop() : val;
+      location.href = "/s/" + encodeURIComponent(tok);
+    },
+    (err) => { document.getElementById("cam-msg").textContent = err; }
+  );
+}
+async function loadDriverData() {
+  const el = document.getElementById("drv-tasks");
+  const mEl = document.getElementById("drv-manifests");
+  try {
+    const wbs = await window.apiJson("/api/v1/shipments");
+    el.innerHTML = wbs.length ? wbs.map(w => `
+      <div style="border-bottom:1px solid var(--border);padding:10px 0;display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div>
+          <strong>${w.waybill_number}</strong> <span class="badge badge-${w.current_status}">${w.current_status}</span>
+          <div class="muted">${w.receiver_name} | ${w.origin_hub_code}&rarr;${w.dest_hub_code} ${w.is_cod ? '| COD INR ' + w.cod_amount : ''}</div>
+        </div>
+        <a class="btn btn-primary btn-sm" href="/s/${w.opaque_token}">Open</a>
+      </div>
+    `).join("") : "<p class='muted'>No assigned parcels.</p>";
+
+    const mfs = await window.apiJson("/api/v1/hub/manifests");
+    mEl.innerHTML = mfs.length ? mfs.map(m => `
+      <div style="padding:8px 0;border-bottom:1px solid var(--border)">
+        <strong>${m.manifest_code}</strong> (${m.status}) &mdash; ${m.origin_hub}&rarr;${m.dest_hub} (${m.parcel_count} parcels)
+      </div>
+    `).join("") : "<p class='muted'>No manifests assigned.</p>";
+  } catch (e) {
+    el.innerHTML = `<div class="alert alert-warn">Sign in as a Driver on <a href="/mobile-login">Login</a> to load your task queue.</div>`;
+    mEl.innerHTML = "";
+  }
+}
+document.addEventListener("DOMContentLoaded", loadDriverData);
+</script>
+{% endblock %}
